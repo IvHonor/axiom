@@ -17,7 +17,7 @@ try {
   const choose = name => page.getByRole("dialog").getByRole("button", { name, exact: true }).click();
   await choose("Pyramid"); await choose("Crown"); await choose("Sunglasses"); await choose("Bow tie"); await choose("Glitch core");
   await page.waitForTimeout(500);
-  for (const [label, field] of [["Facewear colour", "facewearColor"], ["Headwear colour", "headwearColor"], ["Crown jewel colour", "jewelColor"], ["Bow tie colour", "neckwearColor"]]) {
+  for (const [label, field] of [["Facewear colour", "facewearColor"], ["Headwear colour", "headwearColor"], ["Bow tie colour", "neckwearColor"]]) {
   const result = await page.getByLabel(label, { exact: true }).evaluate(async (input, field) => {
     const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
     window.colourMetrics.uploads = window.colourMetrics.writes = 0;

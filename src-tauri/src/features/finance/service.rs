@@ -52,7 +52,7 @@ const DEFAULT_CATEGORIES: &[(&str, &str, &str, &str, &str)] = &[
     ("cat-other-income", "Other income", "income", "💰", "amber"),
 ];
 
-fn accounts() -> Select<account::Entity> {
+pub(super) fn accounts() -> Select<account::Entity> {
     account::Entity::find().filter(account::Column::DeletedAt.is_null())
 }
 
@@ -68,7 +68,7 @@ fn recurrings() -> Select<recurring::Entity> {
     recurring::Entity::find().filter(recurring::Column::DeletedAt.is_null())
 }
 
-fn rules() -> Select<rule::Entity> {
+pub(super) fn rules() -> Select<rule::Entity> {
     rule::Entity::find().filter(rule::Column::DeletedAt.is_null())
 }
 

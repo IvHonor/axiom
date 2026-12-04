@@ -10,7 +10,7 @@ use super::entities::{goal, log, milestone};
 use super::service::{goals, list, logs, milestones};
 use super::types::Pace;
 use crate::error::Result;
-use crate::features::period::{Compare, Headline, Period};
+use crate::features::period::{Compare, Headline, Period, local_day};
 use crate::playground::DayCounts;
 
 #[derive(Debug, Serialize)]
@@ -106,4 +106,53 @@ pub async fn playground_days(db: &DatabaseConnection) -> Result<Vec<(&'static st
         *check_ins.entry(l.day).or_default() += 1;
     }
     Ok(vec![("goals.checkins", check_ins)])
+}
+
+/// How long a goal must have been going for The Long Game.
+pub const LONG_GAME_DAYS: i64 = 60;
+
+/// For achievements alone (`crate::playground`): goals thought through, areas
+/// tried, milestones reached and on time, and goals completed, early and long.
+pub async fn achievement_days(db: &DatabaseConnection) -> Result<Vec<(&'static str, DayCounts)>> {
+    let all = goals().all(db).await?;
+    let (mut thought, mut areas, mut completed, mut early, mut long) = (DayCounts::new(), DayCounts::new(), DayCounts::new(), DayCounts::new(), DayCounts::new());
+    let mut first_in_area: std::collections::HashMap<&str, Date> = std::collections::HashMap::new();
+    for g in &all {
+        let made = local_day(g.created_at);
+        if [&g.why, &g.obstacle, &g.plan].iter().all(|s| !s.trim().is_empty()) {
+            *thought.entry(made).or_default() += 1;
+        }
+        let first = first_in_area.entry(g.area.as_str()).or_insert(made);
+        *first = (*first).min(made);
+        let Some(day) = g.completed_on.filter(|_| g.status == "done") else { continue };
+        *completed.entry(day).or_default() += 1;
+        if g.due_date.is_some_and(|due| day < due) {
+            *early.entry(day).or_default() += 1;
+        }
+        if (day - g.start_date).num_days() >= LONG_GAME_DAYS {
+            *long.entry(day).or_default() += 1;
+        }
+    }
+    for day in first_in_area.into_values() {
+        *areas.entry(day).or_default() += 1;
+    }
+
+    let (mut reached, mut on_time) = (DayCounts::new(), DayCounts::new());
+    for m in milestones().all(db).await? {
+        let Some(day) = m.done_on else { continue };
+        *reached.entry(day).or_default() += 1;
+        if m.due_date.is_some_and(|due| day <= due) {
+            *on_time.entry(day).or_default() += 1;
+        }
+    }
+
+    Ok(vec![
+        ("goals.thought", thought),
+        ("goals.areas", areas),
+        ("goals.milestones", reached),
+        ("goals.on_time", on_time),
+        ("goals.completed", completed),
+        ("goals.early", early),
+        ("goals.long", long),
+    ])
 }

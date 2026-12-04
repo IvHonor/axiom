@@ -4,7 +4,8 @@
 use sea_orm_migration::MigrationTrait;
 
 mod m001_learning_schema;
+mod m002_learnt_on;
 
 pub fn all() -> Vec<Box<dyn MigrationTrait>> {
-    vec![Box::new(m001_learning_schema::Migration)]
+    vec![Box::new(m001_learning_schema::Migration), Box::new(m002_learnt_on::Migration)]
 }

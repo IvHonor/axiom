@@ -31,111 +31,292 @@ function rod(parent: THREE.Object3D, a: Point, b: Point, radius: number, materia
 
 // ---------- The Invisible Man ----------
 
-/** Griffin's heavy blue goggles, with their side-lights. `frame` takes the facewear colour. */
+/** A gauze ribbon wound round `curve`, `turns` times, overlapping as real bandages do. */
+function bandageWrap(curve: THREE.Curve<THREE.Vector3>, radius: number, turns: number, width: number) {
+  const steps = Math.max(60, Math.round(turns * 28)), frames = curve.computeFrenetFrames(steps, false);
+  const positions: number[] = [], uvs: number[] = [], index: number[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps, at = curve.getPointAt(t), tangent = frames.tangents[i], a = t * turns * TAU;
+    const out = frames.normals[i].clone().multiplyScalar(Math.cos(a)).addScaledVector(frames.binormals[i], Math.sin(a));
+    // Each turn leans along the strap, so the gauze lies in a spiral.
+    for (const edge of [-0.5, 0.5]) {
+      const p = at.clone().addScaledVector(out, radius + (i % 2) * 0.0008).addScaledVector(tangent, edge * width);
+      positions.push(p.x, p.y, p.z);
+      uvs.push(t * turns * 6, edge + 0.5);
+    }
+    if (i < steps) index.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(index);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+let gauzeMap: THREE.CanvasTexture | null = null;
+/** Off-white gauze: a loose weave with a darker edge to each wrap. */
+function gauze() {
+  if (!gauzeMap) {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 64;
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "#eee6d2"; ctx.fillRect(0, 0, 64, 64);
+    ctx.strokeStyle = "rgba(150,130,100,0.35)"; ctx.lineWidth = 1;
+    for (let i = 0; i < 64; i += 5) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 64); ctx.moveTo(0, i); ctx.lineTo(64, i); ctx.stroke(); }
+    ctx.fillStyle = "rgba(120,95,60,0.4)"; ctx.fillRect(0, 0, 64, 4); ctx.fillRect(0, 60, 64, 4);
+    gauzeMap = new THREE.CanvasTexture(canvas);
+    gauzeMap.wrapS = gauzeMap.wrapT = THREE.RepeatWrapping;
+    gauzeMap.colorSpace = THREE.SRGBColorSpace;
+  }
+  return new THREE.MeshStandardMaterial({ map: gauzeMap, roughness: 0.95, side: THREE.DoubleSide });
+}
+
+/**
+ * Griffin's goggles: heavy riveted cups on leather padding, side vents, and dark blue glass
+ * with a shimmer running over it. Every so often the glass fades see-through, the shimmer
+ * ringing out from the middle, as if there were nobody behind it at all. Bandages wind
+ * round the bridge and the straps, a loose end fluttering at the left.
+ * `frame` takes the facewear colour.
+ */
 export function griffinGoggles(face: THREE.Object3D, frame: THREE.Material): Ticker[] {
-  const glass = new THREE.MeshPhysicalMaterial({ color: "#123d70", transparent: true, opacity: 0.62, roughness: 0.06, clearcoat: 1, depthWrite: false });
-  const steel = metal("#8a8f98", "#22262c", 0.2), leather = matte("#3a2a20");
-  const gleamMaterial = shine("#9fd4ff", 0.5);
-  const gleams: THREE.Mesh[] = [];
+  const glass = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { time: { value: 0 }, vanish: { value: 0 } },
+    vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: `uniform float time; uniform float vanish; varying vec2 vUv;
+      void main() { vec2 p = vUv - 0.5; float r = length(p) * 2.0;
+        float ripple = sin(r * 26.0 - time * 3.0 + sin(p.x * 14.0 + time) * 1.5) * 0.5 + 0.5;
+        float ring = exp(-pow((r - vanish * 1.3) * 7.0, 2.0)) * vanish * (1.0 - vanish);
+        vec3 c = mix(vec3(0.04, 0.14, 0.32), vec3(0.12, 0.32, 0.6), ripple * 0.35 + (1.0 - r) * 0.3);
+        c += vec3(0.55, 0.8, 1.0) * pow(max(0.0, 1.0 - length(p - vec2(-0.17, 0.17)) * 5.0), 2.0) * 0.6;
+        c += vec3(0.5, 0.85, 1.0) * ring * 3.0;
+        gl_FragColor = vec4(c, mix(0.82, 0.12, vanish) + ring * 0.8); }`,
+  });
+  const steel = metal("#8a8f98", "#22262c", 0.2), leather = matte("#4a3324", 0.7), dark = matte("#141619", 0.9), wrap = gauze();
   for (const side of [-1, 1]) {
     const eye = new THREE.Group();
     eye.position.set(side * 0.22, 0.035, 0);
     face.add(eye);
-    add(eye, lathe([[0.132, -0.02], [0.168, -0.02], [0.174, 0.045], [0.152, 0.09], [0.13, 0.09], [0.132, -0.02]], 40).rotateX(Math.PI / 2), frame);
-    add(eye, new THREE.TorusGeometry(0.143, 0.012, 8, 40), frame, 0, 0, 0.09);
-    add(eye, new THREE.CircleGeometry(0.135, 36), glass, 0, 0, 0.076).userData.keepColor = true;
-    for (let i = 0; i < 8; i++) {
-      const angle = i / 8 * TAU;
-      add(eye, new THREE.SphereGeometry(0.009, 8, 6), steel, Math.cos(angle) * 0.158, Math.sin(angle) * 0.158, 0.05);
+    // Leather padding behind, then the heavy cup and its bezel.
+    add(eye, new THREE.TorusGeometry(0.162, 0.024, 10, 40), leather, 0, 0, -0.012).scale.z = 0.7;
+    add(eye, lathe([[0.132, -0.01], [0.172, -0.01], [0.18, 0.05], [0.164, 0.095], [0.13, 0.095], [0.132, -0.01]], 40).rotateX(Math.PI / 2), frame);
+    add(eye, new THREE.TorusGeometry(0.147, 0.02, 10, 44), frame, 0, 0, 0.096);
+    for (let i = 0; i < 40; i++) {
+      // Knurling on the bezel.
+      const a = (i / 40) * TAU, k = add(eye, new THREE.BoxGeometry(0.006, 0.016, 0.022), steel, Math.cos(a) * 0.166, Math.sin(a) * 0.166, 0.094);
+      k.rotation.z = a;
     }
-    gleams.push(add(eye, new THREE.RingGeometry(0.085, 0.104, 22, 1, 0, 0.95), gleamMaterial, 0, 0, 0.08));
-    // The side-lights: a small leather blinker on a hinge.
-    const blinker = add(eye, new THREE.BoxGeometry(0.016, 0.13, 0.1), leather, side * 0.178, 0, 0.012);
-    blinker.rotation.y = side * 0.4;
-    add(eye, new THREE.BoxGeometry(0.02, 0.1, 0.012), frame, side * 0.165, 0, 0.056).rotation.y = side * 0.4;
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * TAU + 0.26;
+      add(eye, new THREE.CylinderGeometry(0.012, 0.012, 0.012, 6), steel, Math.cos(a) * 0.176, Math.sin(a) * 0.176, 0.058).rotation.x = Math.PI / 2;
+    }
+    add(eye, new THREE.CircleGeometry(0.135, 40), glass, 0, 0, 0.088).userData.keepColor = true;
+    // Vents on the outer side of the cup.
+    for (let i = 0; i < 3; i++) {
+      const vent = add(eye, new THREE.BoxGeometry(0.012, 0.05, 0.03), dark, side * 0.181, -0.035 + i * 0.035, 0.04);
+      vent.rotation.y = side * 0.3;
+      vent.userData.keepColor = true;
+    }
   }
-  add(face, tubeOf([[-0.07, 0.06, 0.05], [0, 0.085, 0.07], [0.07, 0.06, 0.05]], 0.016), frame);
-  for (const side of [-1, 1]) add(face, tubeOf([[side * 0.39, 0.05, 0.0], [side * 0.5, 0.07, -0.08], [side * 0.56, 0.05, -0.22]], 0.022), leather);
-  return [(time) => gleams.forEach((gleam, i) => { gleam.rotation.z = 0.5 + Math.sin(time * 0.45 + i) * 0.5; })];
+  // The bridge, bandaged.
+  const bridge = new THREE.CatmullRomCurve3([[-0.09, 0.06, 0.07], [0, 0.085, 0.09], [0.09, 0.06, 0.07]].map(([x, y, z]) => new THREE.Vector3(x, y, z)));
+  add(face, new THREE.TubeGeometry(bridge, 20, 0.016, 8), frame);
+  add(face, bandageWrap(bridge, 0.022, 3, 0.032), wrap).userData.keepColor = true;
+  // Leather straps back round each side, bandaged too.
+  for (const side of [-1, 1]) {
+    const strap = new THREE.CatmullRomCurve3([[side * 0.39, 0.05, 0.02], [side * 0.5, 0.07, -0.08], [side * 0.56, 0.05, -0.22]].map(([x, y, z]) => new THREE.Vector3(x, y, z)));
+    add(face, new THREE.TubeGeometry(strap, 24, 0.022, 8), leather).userData.keepColor = true;
+    add(face, bandageWrap(strap, 0.028, 5, 0.04), wrap).userData.keepColor = true;
+  }
+  // The loose end, fluttering.
+  const tailGeometry = new THREE.PlaneGeometry(0.042, 0.24, 1, 16);
+  tailGeometry.translate(0, -0.12, 0);
+  const rest = Float32Array.from(tailGeometry.getAttribute("position").array);
+  const tail = add(face, tailGeometry, wrap, -0.47, 0.07, -0.05);
+  tail.rotation.set(0, -1.1, 0.25);
+  tail.userData.keepColor = true;
+  return [(time) => {
+    glass.uniforms.time.value = time;
+    const k = time % 9;
+    glass.uniforms.vanish.value = k > 5.5 && k < 8 ? Math.min(1, (k - 5.5) / 0.5, (8 - k) / 0.6) : 0;
+    const pos = tailGeometry.getAttribute("position");
+    for (let i = 0; i < pos.count; i++) {
+      const y = rest[i * 3 + 1], along = -y / 0.24;
+      pos.setZ(i, Math.sin(time * 4 - along * 5) * 0.03 * along + along * along * 0.04);
+      pos.setX(i, rest[i * 3] + Math.sin(time * 3 - along * 4) * 0.012 * along);
+    }
+    pos.needsUpdate = true;
+  }];
 }
 
 // ---------- The Divine Comedy ----------
 
-/** A carved half-mask of Hell, Purgatory and Paradise, left to right. */
-export function threeRealmsMask(face: THREE.Object3D): Ticker[] {
-  const W = 0.62;
-  const edgeTop = (x: number) => 0.345 - 0.14 * (x / W) ** 2;
-  const edgeBottom = (x: number) => 0.02 - 0.12 * Math.sin(Math.PI * Math.min(1, Math.abs(x) / W));
-  const inEye = (x: number, y: number) => ((Math.abs(x) - 0.22) / 0.135) ** 2 + ((y - 0.04) / 0.125) ** 2 < 1;
-  const inside = (x: number, y: number) => Math.abs(x) <= W && y <= edgeTop(x) && y >= edgeBottom(x) && !inEye(x, y);
-  const depth = (x: number, y: number) => 0.075 - 0.42 * x * x - 0.35 * (y - 0.12) ** 2 + 0.05 * Math.exp(-((x / 0.07) ** 2 + ((y - 0.02) / 0.12) ** 2));
-  const char = new THREE.Color("#17120f"), stone = new THREE.Color("#777a83"), gilt = new THREE.Color("#d9ab50");
-  const positions: number[] = [], colours: number[] = [], indices: number[] = [];
-  const columns = 110, rows = 50, colour = new THREE.Color();
-  for (let j = 0; j <= rows; j++) for (let i = 0; i <= columns; i++) {
-    const x = -W + 2 * W * i / columns, y = -0.14 + 0.5 * j / rows;
-    positions.push(x, y, depth(x, y));
-    colour.copy(char).lerp(stone, THREE.MathUtils.smoothstep(x, -0.24, -0.14)).lerp(gilt, THREE.MathUtils.smoothstep(x, 0.14, 0.24));
-    colour.multiplyScalar(0.92 + 0.08 * Math.sin(x * 19 + Math.sin(y * 23) * 2));
-    colours.push(colour.r, colour.g, colour.b);
+/** The curve the Three Realms mask is laid on, seen from above: an ellipse round the front of Lemma. */
+const REALM = { a: 0.55, b: 0.25, z: -0.2 };
+/** Arc length along that curve, so the faces keep their proportions however far round they sit. */
+const realmArc = (() => {
+  const n = 600, span = 2.6, thetas: number[] = [], lengths: number[] = [];
+  let length = 0;
+  for (let i = 0; i <= n; i++) {
+    const t = -span + (2 * span * i) / n;
+    if (i) { const m = t - span / n; length += Math.hypot(REALM.a * Math.cos(m), REALM.b * Math.sin(m)) * (2 * span) / n; }
+    thetas.push(t); lengths.push(length);
   }
-  const at = (i: number, j: number) => j * (columns + 1) + i;
-  for (let j = 0; j < rows; j++) for (let i = 0; i < columns; i++) {
-    const x = -W + 2 * W * (i + 0.5) / columns, y = -0.14 + 0.5 * (j + 0.5) / rows;
-    if (inside(x, y)) indices.push(at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j), at(i + 1, j + 1), at(i, j + 1));
-  }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colours, 3));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-  add(face, geometry, new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.32, roughness: 0.46, side: THREE.DoubleSide }));
+  const middle = lengths[n / 2];
+  const sAt = (t: number) => { const f = ((t + span) / (2 * span)) * n, i = Math.min(n - 1, Math.max(0, Math.floor(f))); return lengths[i] + (lengths[i + 1] - lengths[i]) * (f - i) - middle; };
+  const thetaAt = (s: number) => {
+    const want = s + middle;
+    let lo = 0, hi = n;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (lengths[mid] < want) lo = mid; else hi = mid; }
+    return thetas[lo] + (thetas[hi] - thetas[lo]) * Math.min(1, Math.max(0, (want - lengths[lo]) / Math.max(1e-6, lengths[hi] - lengths[lo])));
+  };
+  return { sAt, thetaAt };
+})();
+/** A point `h` out from the curve, `s` along it and `y` up; it curves back gently above and below too. */
+function onRealm(s: number, y: number, h: number, target = new THREE.Vector3()) {
+  const t = realmArc.thetaAt(s), nx = REALM.b * Math.sin(t), nz = REALM.a * Math.cos(t), l = Math.hypot(nx, nz), out = h - 0.22 * y * y;
+  return target.set(REALM.a * Math.sin(t) + (nx / l) * out, y, REALM.z + REALM.b * Math.cos(t) + (nz / l) * out);
+}
+/** Which way the curve faces at `s`, as a turn about y. */
+const realmFacing = (s: number) => { const t = realmArc.thetaAt(s); return Math.atan2(REALM.b * Math.sin(t), REALM.a * Math.cos(t)); };
 
-  const gold = metal("#e2b75c", "#7a5216", 0.42);
-  const on = (x: number, y: number, lift = 0.008): Point => [x, y, depth(x, y) + lift];
-  // A gilded edge hides the carving's outline and finishes it like real metalwork.
-  const edge: Point[] = [];
-  for (let i = 0; i <= 40; i++) { const x = -W + 2 * W * i / 40; edge.push(on(x, edgeTop(x), 0.004)); }
-  for (let i = 40; i >= 0; i--) { const x = -W + 2 * W * i / 40; edge.push(on(x, edgeBottom(x), 0.004)); }
-  add(face, tubeOf(edge, 0.011, 180, true), gold);
-  for (const side of [-1, 1]) {
-    const rim: Point[] = Array.from({ length: 28 }, (_, i) => { const a = i / 28 * TAU, x = side * 0.22 + Math.cos(a) * 0.135, y = 0.04 + Math.sin(a) * 0.125; return on(x, y, 0.006); });
-    add(face, tubeOf(rim, 0.009, 60, true), gold);
-    // Nine small rings about each eye: the nine circles.
-    for (let i = 0; i < 9; i++) {
-      const a = 0.12 + i / 8 * (Math.PI - 0.24), x = side * 0.22 + Math.cos(a) * 0.166, y = 0.04 + Math.sin(a) * 0.152;
-      add(face, new THREE.TorusGeometry(0.0095, 0.0028, 6, 14), gold, ...on(x, y, 0.009));
+/**
+ * One face's relief, eyes at (±0.22, 0.04). `mood` -1 is Inferno: brows pulled up in anguish,
+ * deep hollow eyes, the mouth open in a groan; 0 is Purgatory, stern and waiting; 1 is
+ * Paradise, eyes closed in peace and smiling.
+ */
+function realmFace(u: number, v: number, mood: number) {
+  const g = (t: number, w: number) => Math.exp(-((t / w) ** 2));
+  const ax = Math.abs(u);
+  const dome = 0.04 * g(u, 0.3) * g(v + 0.04, 0.4);
+  const tilt = mood < 0 ? 0.35 : mood > 0 ? 0.08 : -0.18;
+  const brow = 0.028 * g(v - 0.155 - tilt * (0.2 - ax), 0.035) * g(ax - 0.2, 0.13);
+  const furrow = mood < 0
+    ? 0.012 * g(ax - 0.035, 0.014) * g(v - 0.15, 0.05) - 0.006 * (g(v - 0.235, 0.008) + g(v - 0.265, 0.008)) * g(u, 0.1)
+    : mood === 0 ? 0.008 * g(ax - 0.03, 0.012) * g(v - 0.13, 0.04) : 0;
+  const socket = (mood < 0 ? -0.04 : -0.026) * g(ax - 0.22, 0.09) * g(v - 0.04, 0.07);
+  const lids = mood > 0 ? 0.024 * g(ax - 0.22, 0.075) * g(v - 0.035, 0.045) - 0.007 * g(v - 0.022 - 1.6 * (ax - 0.22) ** 2, 0.007) * g(ax - 0.22, 0.07) : 0;
+  const noseLength = v < 0.12 && v > -0.17 ? Math.min(1, (0.12 - v) / 0.2) : 0;
+  const nose = 0.085 * g(u, 0.028 + (0.12 - v) * 0.06) * noseLength + 0.03 * g(u, 0.045) * g(v + 0.15, 0.03);
+  const cheeks = 0.03 * g(ax - 0.24, 0.1) * g(v + 0.12 - mood * 0.025, 0.1);
+  const foldAt = 0.09 + (-0.05 - v) * 0.35;
+  const folds = (mood < 0 ? -0.014 : -0.009) * g(ax - foldAt, 0.013) * (v < -0.03 && v > -0.33 ? Math.sin((Math.PI * (-0.03 - v)) / 0.3) : 0);
+  const curve = mood > 0 ? 1 : mood < 0 ? -1.2 : -0.25;
+  const my = -0.275 + curve * 0.03 * Math.min(1, (u / 0.1) ** 2);
+  const wide = g(u / 1.6, 0.07);
+  const lips = 0.02 * wide * (g(v - my - 0.02, 0.016) + g(v - my + 0.024, 0.018)) - 0.01 * wide * g(v - my, 0.007);
+  const gape = mood < 0 ? -0.04 * g(u, 0.05) * g(v - my, 0.022) : 0;
+  const chin = 0.03 * g(u, 0.1) * g(v + 0.4, 0.05);
+  return dome + brow + furrow + socket + lids + nose + cheeks + folds + lips + gape + chin;
+}
+
+/** A grid laid on the realm curve: `s` from -edge to edge, `y` from y0 to y1, `h` out from it. */
+function realmSheet(edge: number, y0: number, y1: number, columns: number, rows: number, height: (s: number, y: number) => number, shade: (s: number, y: number, i: number, j: number, heights: Float32Array) => number, light: THREE.Color, dark: THREE.Color, lift = 0) {
+  const count = (columns + 1) * (rows + 1), heights = new Float32Array(count);
+  const at = (i: number, j: number) => [-edge + (2 * edge * i) / columns, y0 + ((y1 - y0) * j) / rows] as const;
+  for (let j = 0; j <= rows; j++) for (let i = 0; i <= columns; i++) { const [s, y] = at(i, j); heights[j * (columns + 1) + i] = height(s, y); }
+  const positions = new Float32Array(count * 3), uvs = new Float32Array(count * 2), colours = new Float32Array(count * 3), point = new THREE.Vector3(), colour = new THREE.Color();
+  for (let j = 0; j <= rows; j++) for (let i = 0; i <= columns; i++) {
+    const k = j * (columns + 1) + i, [s, y] = at(i, j);
+    onRealm(s, y, heights[k] + lift, point);
+    positions.set([point.x, point.y, point.z], k * 3);
+    uvs.set([i / columns, j / rows], k * 2);
+    colour.copy(light).lerp(dark, Math.min(1, Math.max(0, shade(s, y, i, j, heights))));
+    colours.set([colour.r, colour.g, colour.b], k * 3);
+  }
+  const index: number[] = [];
+  for (let j = 0; j < rows; j++) for (let i = 0; i < columns; i++) { const a = j * (columns + 1) + i, b = a + columns + 1; index.push(a, a + 1, b + 1, a, b + 1, b); }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+  geometry.setAttribute("color", new THREE.BufferAttribute(colours, 3));
+  geometry.setIndex(index);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+/** A canvas over (s, y): the size of the sheet, with a pen that takes mask coordinates. */
+function realmCanvas(edge: number, y0: number, y1: number, width: number, draw: (ctx: CanvasRenderingContext2D, px: (s: number, y: number) => [number, number], k: number) => void) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width; canvas.height = Math.round((width * (y1 - y0)) / (2 * edge));
+  const k = width / (2 * edge);
+  draw(canvas.getContext("2d")!, (s, y) => [(s + edge) * k, (y1 - y) * k], k);
+  return canvas;
+}
+
+/**
+ * Dante's three realms as one mask with three faces, the way Venetian masks are carved: the
+ * faces share their cheeks, ivory with an antique brown wash in every crease. To the left,
+ * Inferno, anguished, embers glowing in its eyes and open mouth; in the middle, Purgatory,
+ * stern, that Lemma looks out through; to the right, Paradise, eyes closed and smiling.
+ * Their foreheads round over and run into each other, so it's all one piece. `ivory` takes
+ * the facewear colour; the wash stays in the creases whatever the colour.
+ */
+export function threeRealmsMask(face: THREE.Object3D) {
+  const SIDE = realmArc.sAt(1.12), EDGE = SIDE + 0.27, Y0 = -0.5, Y1 = 0.36;
+  const FACES = [{ at: 0, scale: 1, mood: 0 }, { at: -SIDE, scale: 0.8, mood: -1 }, { at: SIDE, scale: 0.8, mood: 1 }];
+  const relief = (s: number, y: number) => FACES.reduce((h, f) => {
+    const u = (s - f.at) / f.scale, v = y / f.scale;
+    return Math.abs(u) > 0.55 ? h : h + realmFace(u, v, f.mood) * f.scale / (1 + Math.exp((Math.abs(u) - 0.4) / 0.025));
+  }, 0);
+  // The outline: an oval round each face, narrowing to its chin, the three run together so
+  // the faces share their cheeks, dipping softly above and below where they meet.
+  const oval = (s: number, y: number, at: number, half: number, middle: number, tall: number) => {
+    const v = (y - middle) / tall, wide = half * (1 - 0.28 * Math.max(0, -v));
+    return ((s - at) / wide) ** 2 + v * v;
+  };
+  // A soft union, so the ovals melt into each other rather than meeting in notches.
+  const onMask = (s: number, y: number) => {
+    const k = 0.3, sum = Math.exp(-oval(s, y, 0, 0.33, -0.07, 0.4) / k) + Math.exp(-oval(s, y, -SIDE, 0.26, -0.05, 0.33) / k) + Math.exp(-oval(s, y, SIDE, 0.26, -0.05, 0.33) / k);
+    return -k * Math.log(sum) < 1;
+  };
+  const eyeHole = (s: number, y: number) => [-1, 1].some(side => ((s - side * 0.222) / 0.1) ** 2 + ((y - 0.045) / 0.066) ** 2 < 1);
+  const cut = new THREE.CanvasTexture(realmCanvas(EDGE, Y0, Y1, 640, (ctx, px, k) => {
+    const image = ctx.createImageData(ctx.canvas.width, ctx.canvas.height);
+    for (let py = 0; py < image.height; py++) for (let qx = 0; qx < image.width; qx++) {
+      const s = qx / k - EDGE, y = Y1 - py / k, on = onMask(s, y) && !eyeHole(s, y);
+      const i = (py * image.width + qx) * 4;
+      image.data[i] = image.data[i + 1] = image.data[i + 2] = on ? 255 : 0; image.data[i + 3] = 255;
+    }
+    ctx.putImageData(image, 0, 0);
+    void px;
+  }));
+  // Inferno's eyes and mouth are dark hollows, for its embers to glow out of.
+  const hollows = (s: number, y: number) => {
+    const u = (s + SIDE) / 0.8, v = y / 0.8, g = (t: number, w: number) => Math.exp(-((t / w) ** 2));
+    return 0.9 * (g(Math.abs(u) - 0.22, 0.075) * g(v - 0.04, 0.045) + g(u, 0.06) * g(v + 0.275, 0.03));
+  };
+  // The antique wash: dark where the surface folds in.
+  const COLUMNS = 240, ROWS = 120, ds = (2 * EDGE) / COLUMNS, dy = (Y1 - Y0) / ROWS;
+  const crease = (_s: number, _y: number, i: number, j: number, h: Float32Array) => {
+    const w = COLUMNS + 1, c = h[j * w + i], get = (a: number, b: number) => h[Math.min(ROWS, Math.max(0, b)) * w + Math.min(COLUMNS, Math.max(0, a))];
+    const bend = (get(i + 3, j) + get(i - 3, j) - 2 * c) / (3 * ds) ** 2 + (get(i, j + 3) + get(i, j - 3) - 2 * c) / (3 * dy) ** 2;
+    return Math.min(0.7, Math.max(0, (bend - 6) / 40)) + hollows(_s, _y);
+  };
+  const ivory = new THREE.MeshStandardMaterial({ color: "#ecd9b9", vertexColors: true, alphaMap: cut, alphaTest: 0.5, roughness: 0.5, side: THREE.DoubleSide });
+  const light = new THREE.Color("#ffffff"), wash = new THREE.Color("#3a2416");
+  add(face, realmSheet(EDGE, Y0, Y1, COLUMNS, ROWS, relief, crease, light, wash), ivory);
+  add(face, realmSheet(EDGE, Y0, Y1, 120, 60, relief, () => 0.25, light, wash, -0.014), ivory);
+  // Embers in Inferno's eyes and mouth.
+  const ember = new THREE.MeshBasicMaterial({ color: "#ff6a14", transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false });
+  const heat = new THREE.MeshBasicMaterial({ color: "#ffd27a", transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+  for (const [u, v, rx, ry] of [[-0.22, 0.04, 0.06, 0.034], [0.22, 0.04, 0.06, 0.034], [0, -0.275, 0.05, 0.026]]) {
+    const s = -SIDE + u * 0.8, y = v * 0.8;
+    for (const [material, k] of [[ember, 1], [heat, 0.45]] as const) {
+      const glow = add(face, new THREE.CircleGeometry(1, 20), material);
+      onRealm(s, y, relief(s, y) + 0.004 + (k < 1 ? 0.001 : 0), glow.position);
+      glow.rotation.y = realmFacing(s);
+      glow.scale.set(rx * 0.8 * k, ry * 0.8 * k, 1);
+      glow.userData.keepColor = true;
     }
   }
-  // Inferno: cracks with fire behind them.
-  const ember = new THREE.MeshStandardMaterial({ color: "#ff7a2c", emissive: "#ff4a10", emissiveIntensity: 1.4, roughness: 0.5 });
-  for (const crack of [[[-0.57, 0.2], [-0.5, 0.15], [-0.47, 0.19], [-0.41, 0.12]], [[-0.55, 0.06], [-0.46, -0.0], [-0.42, 0.02], [-0.39, -0.06]], [[-0.36, 0.3], [-0.32, 0.23], [-0.27, 0.25], [-0.21, 0.19]], [[-0.2, -0.09], [-0.17, -0.05], [-0.13, -0.08]]]) {
-    add(face, tubeOf(crack.map(([x, y]) => on(x, y)), 0.0058, 20), ember);
-  }
-  // Purgatorio: the terraced mountain at the brow.
-  const rock = matte("#9c9fa8", 0.7);
-  [[0.105, 0.036], [0.086, 0.034], [0.067, 0.032], [0.05, 0.03], [0.034, 0.028], [0.017, 0.028]].forEach(([radius, height], i) => {
-    const [x, y, z] = on(0, 0.112 + i * 0.03, 0.016);
-    const tier = add(face, new THREE.CylinderGeometry(radius * 0.72, radius, height, 7), rock, x, y, z);
-    tier.scale.z = 0.3;
-  });
-  add(face, new THREE.OctahedronGeometry(0.01), gold, ...on(0, 0.285, 0.022));
-  // Paradiso: stars that come and go.
-  const starMaterial = new THREE.MeshBasicMaterial({ color: "#fff4cc" });
-  const stars = [[0.46, 0.21], [0.53, 0.14], [0.4, 0.27], [0.49, 0.05], [0.42, -0.02], [0.33, 0.28], [0.56, 0.08], [0.19, 0.27], [0.27, -0.08]].map(([x, y]) => add(face, new THREE.OctahedronGeometry(0.012), starMaterial, ...on(x, y, 0.01)));
-  // The laurel, across the top.
-  add(face, tubeOf(Array.from({ length: 13 }, (_, i) => { const x = -0.48 + i * 0.08; return on(x, edgeTop(x) - 0.022, 0.012); }), 0.0045, 40), gold);
-  for (let i = 0; i < 26; i++) {
-    const x = -0.46 + i / 25 * 0.92, side = i % 2 ? 1 : -1;
-    if (Math.abs(x) < 0.09) continue;
-    const leaf = add(face, new THREE.SphereGeometry(1, 8, 6), gold, ...on(x, edgeTop(x) - 0.022 + side * 0.012, 0.014));
-    leaf.scale.set(0.024, 0.0085, 0.004);
-    leaf.rotation.z = (x < 0 ? 0.5 : -0.5) + side * 0.5;
-  }
-  return [(time) => {
-    ember.emissiveIntensity = 1.15 + Math.sin(time * 5.3) * 0.25 + Math.sin(time * 11.7) * 0.2;
-    stars.forEach((star, i) => star.scale.setScalar(0.45 + 0.55 * Math.max(0, Math.sin(time * 1.2 + i * 2.1))));
+
+  const tickers: Ticker[] = [(time) => {
+    const flicker = 0.75 + Math.sin(time * 5.3) * 0.12 + Math.sin(time * 11.7) * 0.08;
+    ember.opacity = flicker;
+    heat.opacity = 0.6 + flicker * 0.4;
   }];
+  return { ivory, tickers };
 }
 
 // ---------- Sherlock Holmes ----------

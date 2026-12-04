@@ -5,7 +5,7 @@ use sea_orm::{ConnectOptions, Database, DatabaseConnection};
 
 use super::outline::{from_book, from_text};
 use super::service::*;
-use super::types::{Draft, SessionFields, SkillFields, SourceFields};
+use super::types::{Draft, SessionFields, SkillFields, SourceFields, UnitFields};
 use super::youtube::{iso_minutes, playlist_id};
 
 async fn setup() -> DatabaseConnection {
@@ -267,6 +267,63 @@ async fn reviews_come_back_after_days_then_a_week_then_a_month() {
     assert_eq!((u.review_stage, u.review_on), (3, Some(day(12, 3))));
     let u = review(&db, &unit.id, "reviewed", day(12, 3)).await.unwrap();
     assert_eq!((u.review_stage, u.review_on), (0, None), "learnt");
+}
+
+#[tokio::test]
+async fn achievements_count_finishes_early_finishes_learnt_notes_and_skills_with_an_hour() {
+    let db = setup().await;
+    let (_, source) = rust_book(&db).await;
+    let rust = get_source(&db, &source, today()).await.unwrap().skill.id;
+    let fields = |skill: &str, title: &str, finish_by| SourceFields {
+        skill_id: skill.into(),
+        kind: "book".into(),
+        title: title.into(),
+        author: String::new(),
+        link: None,
+        cover_url: None,
+        unit_name: String::new(),
+        finish_by,
+        notes: String::new(),
+    };
+    update_source(&db, &source, fields(&rust, "The Rust Programming Language", Some(day(10, 20)))).await.unwrap();
+    let units = add_units(&db, &source, vec![draft("Ownership", 0), draft("Lifetimes", 0)], false, today()).await.unwrap();
+    set_done(&db, &units[0].id, true, day(10, 18)).await.unwrap();
+    set_done(&db, &units[1].id, true, day(10, 19)).await.unwrap();
+    update_unit(&db, &units[0].id, UnitFields { title: "Ownership".into(), level: 0, minutes: None, page: None, notes: "Moves, not copies".into() }).await.unwrap();
+
+    // Finished late: counts as finished, not early.
+    let late = add_source(&db, fields(&rust, "Rust for Rustaceans", Some(day(10, 1)))).await.unwrap();
+    let unit = add_units(&db, &late.id, vec![draft("Types", 0)], false, today()).await.unwrap().remove(0);
+    set_done(&db, &unit.id, true, day(10, 5)).await.unwrap();
+
+    // Through every review: learnt on the last, and only once.
+    review(&db, &unit.id, "later", day(10, 5)).await.unwrap();
+    for d in [day(10, 8), day(10, 15), day(11, 14)] {
+        review(&db, &unit.id, "reviewed", d).await.unwrap();
+    }
+    assert_eq!(find_learnt(&db, &unit.id).await, Some(day(11, 14)));
+    review(&db, &unit.id, "later", day(11, 15)).await.unwrap();
+    assert_eq!(find_learnt(&db, &unit.id).await, Some(day(11, 14)), "kept when reviewed again");
+
+    // An hour on Rust across two days; 30 minutes on Spanish isn't enough.
+    for (d, minutes) in [(day(10, 2), 40), (day(10, 3), 30)] {
+        add_session(&db, SessionFields { source_id: source.clone(), day: d, minutes, note: String::new() }).await.unwrap();
+    }
+    let spanish = add_skill(&db, SkillFields { name: "Spanish".into(), icon: "🇪🇸".into(), color: "red".into(), why: String::new(), archived: false }).await.unwrap();
+    let course = add_source(&db, fields(&spanish.id, "Duolingo", None)).await.unwrap();
+    add_session(&db, SessionFields { source_id: course.id, day: day(10, 4), minutes: 30, note: String::new() }).await.unwrap();
+
+    let got: std::collections::HashMap<_, _> = super::analytics::achievement_days(&db).await.unwrap().into_iter().collect();
+    assert_eq!(got["learning.finished"].values().sum::<i64>(), 2);
+    assert_eq!(got["learning.early"].keys().collect::<Vec<_>>(), [&day(10, 19)], "only the one finished by its date");
+    assert_eq!(got["learning.learnt"].get(&day(11, 14)), Some(&1));
+    assert_eq!(got["learning.noted"].get(&day(10, 18)), Some(&1), "on the day the chapter was done");
+    assert_eq!(got["learning.skills_hour"].iter().collect::<Vec<_>>(), [(&day(10, 3), &1)]);
+}
+
+async fn find_learnt(db: &DatabaseConnection, id: &str) -> Option<NaiveDate> {
+    use sea_orm::EntityTrait;
+    super::entities::unit::Entity::find_by_id(id).one(db).await.unwrap().unwrap().learnt_on
 }
 
 #[tokio::test]

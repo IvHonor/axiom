@@ -35,14 +35,16 @@ try {
   await choose("Pyramid"); await choose("Crown"); await choose("Glasses"); await choose("Bow tie"); await choose("Coffee");
   assert.equal((await look()).accessory, "crown"); assert.equal((await look()).facewear, "glasses"); assert.equal((await look()).neckwear, "bow"); assert.equal((await look()).holding, "coffee");
   assert.equal(await page.getByLabel("Held object colour", { exact: true }).count(), 0);
-  await color("Headwear colour", "#eac06b"); await color("Crown jewel colour", "#a77bff");
+  // The crown has one colour option, like any other headwear.
+  assert.equal(await page.getByLabel("Crown jewel colour", { exact: true }).count(), 0, "The crown has only its headwear colour");
+  await color("Headwear colour", "#eac06b");
   await color("Facewear colour", "#f4f4f2"); await color("Bow tie colour", "#ff5c8a");
   await choose("None"); assert.equal(await page.getByLabel("Headwear colour", { exact: true }).count(), 0); assert.equal(await page.getByLabel("Crown jewel colour", { exact: true }).count(), 0);
   await choose("Cap"); assert.equal(await page.getByLabel("Headwear colour", { exact: true }).count(), 1); assert.equal(await page.getByLabel("Crown jewel colour", { exact: true }).count(), 0);
   await choose("No facewear"); assert.equal(await page.getByLabel("Facewear colour", { exact: true }).count(), 0);
   await choose("No neckwear"); assert.equal(await page.getByLabel("Bow tie colour", { exact: true }).count(), 0);
   await choose("Crown"); await choose("Glasses"); await choose("Bow tie");
-  assert.equal(await page.getByLabel("Crown jewel colour", { exact: true }).inputValue(), "#a77bff", "Wearable colours survive unequipping");
+  assert.equal(await page.getByLabel("Headwear colour", { exact: true }).inputValue(), "#eac06b", "Wearable colours survive unequipping");
   assert.equal(await page.getByText(/Coffee, book and plant each have/).count(), 0);
   for (const shape of ["Pyramid", "Orb", "Prism", "Drop"]) {
     await choose(shape); await preview().screenshot({ path: `.qa.local/lemma-wardrobe/${shape.toLowerCase()}-outfit.png` });

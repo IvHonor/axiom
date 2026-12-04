@@ -47,6 +47,13 @@ export function weeksWith(days: Days, atLeast: number): number {
   return [...perWeek.values()].filter((n) => n >= atLeast).length;
 }
 
+/** How many weeks (Monday to Sunday) added up to at least `atLeast` between their days. */
+export function weeksTotalling(days: Days, atLeast: number): number {
+  const perWeek = new Map<number, number>();
+  for (const day of activeDays(days)) { const week = Math.floor((dayNumber(day) + 3) / 7); perWeek.set(week, (perWeek.get(week) ?? 0) + days[day]); }
+  return [...perWeek.values()].filter((n) => n >= atLeast).length;
+}
+
 /** How many different calendar months have something in them. */
 export const monthsWith = (days: Days) => new Set(activeDays(days).map((day) => day.slice(0, 7))).size;
 

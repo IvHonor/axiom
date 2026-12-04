@@ -1,7 +1,9 @@
 // How Lemma looks: colours, shell, an accessory and something to hold. Part
 // of the profile, so it syncs, and shared by every face. "theme" colours
 // follow the colour theme, so the standard Lemma always fits.
-import { Binary, Book, CircleDot, Coffee, Compass, Feather, Gamepad2, Heart, Lamp, Music, Rocket, Sprout, Star, Watch, type LucideIcon } from "lucide-react";
+import { Binary, Book, CircleDot, Coffee, Compass, Disc3, Feather, Gamepad2, Heart, Lamp, Music, Rocket, Sprout, Star, Watch } from "lucide-react";
+import type { ComponentType } from "react";
+import { AppleIcon, BirthdayCakeIcon, ClubIcon, EagleStandardIcon, LootBagIcon, SarcophagusIcon } from "./wearIcons";
 import type { AccountStatus } from "../../lib/account";
 import { useSyncExternalStore } from "react";
 import { onSettingSynced, readSetting, saveSetting } from "../../lib/settings";
@@ -10,16 +12,16 @@ export type Shell = "orb" | "prism" | "pyramid" | "drop";
 /** The common pieces earned through Axiom's own achievements. */
 export const EVERYDAY_HEADWEAR = ["bucket-hat", "beret", "flat-cap", "headband", "sun-hat"] as const;
 export const EVERYDAY_NECKWEAR = ["scarf", "bandana", "chain-necklace", "lanyard", "bead-necklace"] as const;
-export const EVERYDAY_FACEWEAR = ["round-glasses", "aviators", "cat-eye", "tinted-glasses"] as const;
+export const EVERYDAY_FACEWEAR = ["heart-shades", "aviators", "cat-eye", "tinted-glasses"] as const;
 export type EverydayHeadwear = typeof EVERYDAY_HEADWEAR[number];
 export type EverydayNeckwear = typeof EVERYDAY_NECKWEAR[number];
 export type EverydayFacewear = typeof EVERYDAY_FACEWEAR[number];
-export type Accessory = "none" | "headphones" | "halo" | "cap" | "beanie" | "crown" | "fedora" | "gearwright-hat" | "scribe-cap" | "deerstalker" | "dragon-helm" | EverydayHeadwear;
-const FACEWEAR_IDS = ["glasses", "sunglasses", "loupe", "griffin-goggles", "three-realms", ...EVERYDAY_FACEWEAR] as const;
-const NECKWEAR_IDS = ["tie", "cog-bolo", "ribbon-bookmark", "counts-collar", ...EVERYDAY_NECKWEAR] as const;
-export type Finish = "hologram" | "glass" | "metal" | "matte" | "skeleton" | "living-ink" | "voyage";
-export type GlowEffect = "none" | "motes" | "embers" | "fireflies" | "verdigris" | "mood-ink" | "pack-of-cards";
-export type Holding = "none" | "coffee" | "book" | "plant" | "star" | "heart" | "rocket" | "music" | "game" | "glitch" | "first-light" | "long-hour" | "last-word" | "gyges-ring" | "true-compass";
+export type Accessory = "none" | "headphones" | "halo" | "cap" | "beanie" | "crown" | "fedora" | "gearwright-hat" | "scribe-cap" | "deerstalker" | "dragon-helm" | "planetary-halo" | "galactic-crown" | "jamshid-crown" | "boar-helm" | "laurel-wreath" | "centurion-helm" | "mortarboard" | "chemists-cap" | "night-vision" | "gold-bars" | "nemes" | "scarab-crown" | "party-hat" | EverydayHeadwear;
+const FACEWEAR_IDS = ["glasses", "sunglasses", "loupe", "griffin-goggles", "three-realms", "stardust-lenses", "eclipse-shades", "gorgon-mask", "gladiator-mask", "lab-goggles", "heist-mask", "eye-of-horus", "anubis-mask", "party-glasses", ...EVERYDAY_FACEWEAR] as const;
+const NECKWEAR_IDS = ["tie", "cog-bolo", "ribbon-bookmark", "counts-collar", "zodiac-collar", "ariadne-thread", "green-girdle", "phalerae", "general-cloak", "tesla-collar", "curie-vials", "jumpsuit-hood", "cash-bandolier", "crook-flail", "balloon-garland", ...EVERYDAY_NECKWEAR] as const;
+export type Finish = "hologram" | "glass" | "metal" | "matte" | "skeleton" | "living-ink" | "voyage" | "galaxy" | "somersault-cloud" | "thunderbolt" | "dna-helix" | "cash-storm" | "desert-sands" | "disco-ball";
+export type GlowEffect = "none" | "motes" | "embers" | "fireflies" | "verdigris" | "mood-ink" | "pack-of-cards" | "meteor-shower" | "farr" | "triumph" | "equations" | "money" | "hieroglyphs" | "confetti";
+export type Holding = "none" | "coffee" | "book" | "plant" | "star" | "heart" | "rocket" | "music" | "game" | "glitch" | "first-light" | "long-hour" | "last-word" | "gyges-ring" | "true-compass" | "event-horizon" | "hercules-club" | "eagle-standard" | "newtons-apple" | "loot-bag" | "sarcophagus" | "birthday-cake";
 
 export interface Look {
   /** The eyes, crest and side panels. "theme" is the theme's accent. */
@@ -44,8 +46,8 @@ export interface Look {
 }
 
 export const STANDARD: Look = { glow: "#2ec4ff", shell: "theme", shape: "orb", accessory: "none", holding: "none", facewear: "none", neckwear: "none", finish: "hologram", headwearColor: "auto", facewearColor: "auto", neckwearColor: "auto", holdingColor: "auto", jewelColor: "auto", glowEffect: "motes" };
-export const FINISHES: { id: Finish; name: string }[] = [{ id: "hologram", name: "Hologram" }, { id: "glass", name: "Frosted glass" }, { id: "metal", name: "Polished metal" }, { id: "matte", name: "Matte" }, { id: "skeleton", name: "Skeleton" }, { id: "living-ink", name: "Living ink" }, { id: "voyage", name: "Voyage of Odysseus" }];
-export const GLOW_EFFECTS: { id: GlowEffect; name: string }[] = [{ id: "none", name: "No glow" }, { id: "motes", name: "Motes" }, { id: "embers", name: "Embers" }, { id: "fireflies", name: "Fireflies" }, { id: "verdigris", name: "Verdigris" }, { id: "mood-ink", name: "Mood ink" }, { id: "pack-of-cards", name: "Pack of cards" }];
+export const FINISHES: { id: Finish; name: string }[] = [{ id: "hologram", name: "Hologram" }, { id: "glass", name: "Frosted glass" }, { id: "metal", name: "Polished metal" }, { id: "matte", name: "Matte" }, { id: "skeleton", name: "Skeleton" }, { id: "living-ink", name: "Living ink" }, { id: "voyage", name: "Voyage of Odysseus" }, { id: "galaxy", name: "Spiral galaxy" }, { id: "somersault-cloud", name: "Somersault cloud" }, { id: "thunderbolt", name: "Jupiter's thunderbolt" }, { id: "dna-helix", name: "Double helix" }, { id: "cash-storm", name: "Cash storm" }, { id: "desert-sands", name: "Desert sands" }, { id: "disco-ball", name: "Disco ball" }];
+export const GLOW_EFFECTS: { id: GlowEffect; name: string }[] = [{ id: "none", name: "No glow" }, { id: "motes", name: "Motes" }, { id: "embers", name: "Embers" }, { id: "fireflies", name: "Fireflies" }, { id: "verdigris", name: "Verdigris" }, { id: "mood-ink", name: "Mood ink" }, { id: "pack-of-cards", name: "Pack of cards" }, { id: "meteor-shower", name: "Meteor shower" }, { id: "farr", name: "Farr" }, { id: "triumph", name: "Triumph" }, { id: "equations", name: "Equations" }, { id: "money", name: "Money glow" }, { id: "hieroglyphs", name: "Hieroglyphs" }, { id: "confetti", name: "Confetti" }];
 
 export const GLOWS: { id: string; name: string; color: string }[] = [
   { id: "theme", name: "Theme", color: "var(--accent)" },
@@ -87,6 +89,19 @@ export const ACCESSORIES: { id: Accessory; name: string }[] = [
   { id: "scribe-cap", name: "Scribe's cap" },
   { id: "deerstalker", name: "Deerstalker" },
   { id: "dragon-helm", name: "Dragon helm" },
+  { id: "planetary-halo", name: "Planetary halo" },
+  { id: "galactic-crown", name: "Galactic crown" },
+  { id: "jamshid-crown", name: "Crown of Jamshid" },
+  { id: "boar-helm", name: "Boar helm" },
+  { id: "laurel-wreath", name: "Laurel wreath" },
+  { id: "centurion-helm", name: "Centurion's helm" },
+  { id: "mortarboard", name: "Mortarboard" },
+  { id: "chemists-cap", name: "Chemist's cap" },
+  { id: "night-vision", name: "Night-vision helmet" },
+  { id: "gold-bars", name: "Gold bars" },
+  { id: "nemes", name: "Pharaoh's headdress" },
+  { id: "scarab-crown", name: "Scarab crown" },
+  { id: "party-hat", name: "Party hat" },
   { id: "bucket-hat", name: "Bucket hat" },
   { id: "beret", name: "Beret" },
   { id: "flat-cap", name: "Flat cap" },
@@ -94,7 +109,7 @@ export const ACCESSORIES: { id: Accessory; name: string }[] = [
   { id: "sun-hat", name: "Sun hat" },
 ];
 
-export const HOLDINGS: { id: Holding; name: string; source: string; icon: LucideIcon | null; adminOnly?: boolean; earlyOnly?: boolean; future?: boolean; secret?: boolean }[] = [
+export const HOLDINGS: { id: Holding; name: string; source: string; icon: ComponentType<{ size?: number; strokeWidth?: number }> | null; adminOnly?: boolean; earlyOnly?: boolean; future?: boolean; secret?: boolean }[] = [
   { id: "none", name: "Nothing", source: "No item equipped.", icon: null },
   { id: "coffee", name: "Coffee", source: "Available to everyone.", icon: Coffee },
   { id: "book", name: "Book", source: "Available to everyone.", icon: Book },
@@ -105,6 +120,13 @@ export const HOLDINGS: { id: Holding; name: string; source: string; icon: Lucide
   { id: "last-word", name: "The Last Word", source: "Earned by writing in your Journal 45 days in a row.", icon: Feather },
   { id: "gyges-ring", name: "Ring of Gyges", source: "Earned through the Reading Tracker.", icon: CircleDot },
   { id: "true-compass", name: "True Compass", source: "Its needle steadies once you've made progress today.", icon: Compass, secret: true },
+  { id: "event-horizon", name: "Event Horizon", source: "Earned through Learning. Its animation is a supernova, and what it leaves behind.", icon: Disc3 },
+  { id: "hercules-club", name: "Club of Hercules", source: "Earned through Goals. Its animation is two of the Twelve Labours: the Nemean Lion and holding up the sky.", icon: ClubIcon },
+  { id: "eagle-standard", name: "Eagle Standard", source: "Earned through the Project Board. Its animation is the eagle taking flight, and Jupiter's lightning striking Lemma.", icon: EagleStandardIcon },
+  { id: "newtons-apple", name: "Newton's Apple", source: "Earned through University. Its animation is the apple that fell on Newton's head, and the idea that followed.", icon: AppleIcon },
+  { id: "loot-bag", name: "Loot Bag", source: "Earned through Finance. Its animation is a heist on Lemma's own vault.", icon: LootBagIcon },
+  { id: "sarcophagus", name: "Sarcophagus", source: "Earned through Notes. Open it, and meet a very friendly mummy.", icon: SarcophagusIcon },
+  { id: "birthday-cake", name: "Birthday Cake", source: "Earned through Birthdays. Make a wish, and blow out the candles. If you can.", icon: BirthdayCakeIcon },
   { id: "star", name: "Star", source: "Not yet available.", icon: Star, future: true },
   { id: "heart", name: "Heart", source: "Not yet available.", icon: Heart, future: true },
   { id: "rocket", name: "Rocket", source: "Not yet available.", icon: Rocket, future: true },
@@ -147,6 +169,60 @@ const REWARD_ITEMS: { field: keyof Look; value: string; reward: string; without:
   { field: "finish", value: "voyage", reward: "voyage", without: "hologram" },
   { field: "holding", value: "gyges-ring", reward: "gyges-ring", without: "none" },
   { field: "holding", value: "true-compass", reward: "true-compass", without: "none" },
+  { field: "facewear", value: "stardust-lenses", reward: "stardust-lenses", without: "none" },
+  { field: "accessory", value: "planetary-halo", reward: "planetary-halo", without: "none" },
+  { field: "neckwear", value: "zodiac-collar", reward: "zodiac-collar", without: "none" },
+  { field: "accessory", value: "galactic-crown", reward: "galactic-crown", without: "none" },
+  { field: "facewear", value: "eclipse-shades", reward: "eclipse-shades", without: "none" },
+  { field: "glowEffect", value: "meteor-shower", reward: "meteor-shower", without: STANDARD.glowEffect },
+  { field: "finish", value: "galaxy", reward: "galaxy", without: "hologram" },
+  { field: "holding", value: "event-horizon", reward: "event-horizon", without: "none" },
+  { field: "facewear", value: "gorgon-mask", reward: "gorgon-mask", without: "none" },
+  { field: "accessory", value: "jamshid-crown", reward: "jamshid-crown", without: "none" },
+  { field: "neckwear", value: "ariadne-thread", reward: "ariadne-thread", without: "none" },
+  { field: "accessory", value: "boar-helm", reward: "boar-helm", without: "none" },
+  { field: "neckwear", value: "green-girdle", reward: "green-girdle", without: "none" },
+  { field: "glowEffect", value: "farr", reward: "farr", without: STANDARD.glowEffect },
+  { field: "finish", value: "somersault-cloud", reward: "somersault-cloud", without: "hologram" },
+  { field: "holding", value: "hercules-club", reward: "hercules-club", without: "none" },
+  { field: "facewear", value: "gladiator-mask", reward: "gladiator-mask", without: "none" },
+  { field: "accessory", value: "laurel-wreath", reward: "laurel-wreath", without: "none" },
+  { field: "neckwear", value: "phalerae", reward: "phalerae", without: "none" },
+  { field: "neckwear", value: "general-cloak", reward: "general-cloak", without: "none" },
+  { field: "accessory", value: "centurion-helm", reward: "centurion-helm", without: "none" },
+  { field: "glowEffect", value: "triumph", reward: "triumph", without: STANDARD.glowEffect },
+  { field: "finish", value: "thunderbolt", reward: "thunderbolt", without: "hologram" },
+  { field: "holding", value: "eagle-standard", reward: "eagle-standard", without: "none" },
+  { field: "facewear", value: "lab-goggles", reward: "lab-goggles", without: "none" },
+  { field: "accessory", value: "mortarboard", reward: "mortarboard", without: "none" },
+  { field: "neckwear", value: "tesla-collar", reward: "tesla-collar", without: "none" },
+  { field: "accessory", value: "chemists-cap", reward: "chemists-cap", without: "none" },
+  { field: "neckwear", value: "curie-vials", reward: "curie-vials", without: "none" },
+  { field: "glowEffect", value: "equations", reward: "equations", without: STANDARD.glowEffect },
+  { field: "finish", value: "dna-helix", reward: "dna-helix", without: "hologram" },
+  { field: "holding", value: "newtons-apple", reward: "newtons-apple", without: "none" },
+  { field: "accessory", value: "night-vision", reward: "night-vision", without: "none" },
+  { field: "neckwear", value: "jumpsuit-hood", reward: "jumpsuit-hood", without: "none" },
+  { field: "accessory", value: "gold-bars", reward: "gold-bars", without: "none" },
+  { field: "neckwear", value: "cash-bandolier", reward: "cash-bandolier", without: "none" },
+  { field: "facewear", value: "heist-mask", reward: "heist-mask", without: "none" },
+  { field: "glowEffect", value: "money", reward: "money", without: STANDARD.glowEffect },
+  { field: "finish", value: "cash-storm", reward: "cash-storm", without: "hologram" },
+  { field: "holding", value: "loot-bag", reward: "loot-bag", without: "none" },
+  { field: "facewear", value: "eye-of-horus", reward: "eye-of-horus", without: "none" },
+  { field: "accessory", value: "nemes", reward: "nemes", without: "none" },
+  { field: "neckwear", value: "crook-flail", reward: "crook-flail", without: "none" },
+  { field: "accessory", value: "scarab-crown", reward: "scarab-crown", without: "none" },
+  { field: "facewear", value: "anubis-mask", reward: "anubis-mask", without: "none" },
+  { field: "glowEffect", value: "hieroglyphs", reward: "hieroglyphs", without: STANDARD.glowEffect },
+  { field: "finish", value: "desert-sands", reward: "desert-sands", without: "hologram" },
+  { field: "holding", value: "sarcophagus", reward: "sarcophagus", without: "none" },
+  { field: "facewear", value: "party-glasses", reward: "party-glasses", without: "none" },
+  { field: "accessory", value: "party-hat", reward: "party-hat", without: "none" },
+  { field: "neckwear", value: "balloon-garland", reward: "balloon-garland", without: "none" },
+  { field: "glowEffect", value: "confetti", reward: "confetti", without: STANDARD.glowEffect },
+  { field: "finish", value: "disco-ball", reward: "disco-ball", without: "hologram" },
+  { field: "holding", value: "birthday-cake", reward: "birthday-cake", without: "none" },
   ...EVERYDAY_HEADWEAR.map(id => ({ field: "accessory" as const, value: id, reward: id, without: "none" })),
   ...EVERYDAY_NECKWEAR.map(id => ({ field: "neckwear" as const, value: id, reward: id, without: "none" })),
   ...EVERYDAY_FACEWEAR.map(id => ({ field: "facewear" as const, value: id, reward: id, without: "none" })),

@@ -10,7 +10,7 @@ use serde::Serialize;
 use super::entities::{session, unit};
 use super::service::{sessions, skills, sources, units};
 use crate::error::Result;
-use crate::features::period::{Compare, Headline, Period};
+use crate::features::period::{Compare, Headline, Period, local_day};
 use crate::playground::DayCounts;
 
 #[derive(Debug, Serialize)]
@@ -115,4 +115,56 @@ pub async fn playground_days(db: &DatabaseConnection) -> Result<Vec<(&'static st
         *done.entry(day).or_default() += 1;
     }
     Ok(vec![("learning.minutes", minutes), ("learning.units", done)])
+}
+
+/// A skill counts towards Polymath once it's had this many minutes.
+const POLYMATH_MINUTES: i64 = 60;
+
+/// Days counted for achievements alone: not Playground metrics, and they don't
+/// make a day "active". The web works out the same from its synced rows
+/// (`src/web/commands/learningDays.ts`).
+pub async fn achievement_days(db: &DatabaseConnection) -> Result<Vec<(&'static str, DayCounts)>> {
+    let library = sources().all(db).await?;
+    let (mut finished, mut early) = (DayCounts::new(), DayCounts::new());
+    for s in &library {
+        let Some(day) = s.finished_on else { continue };
+        *finished.entry(day).or_default() += 1;
+        if s.finish_by.is_some_and(|by| day <= by) {
+            *early.entry(day).or_default() += 1;
+        }
+    }
+
+    let (mut learnt, mut noted) = (DayCounts::new(), DayCounts::new());
+    for u in units().all(db).await? {
+        if let Some(day) = u.learnt_on {
+            *learnt.entry(day).or_default() += 1;
+        }
+        if !u.notes.trim().is_empty() {
+            *noted.entry(u.done_on.unwrap_or_else(|| local_day(u.updated_at))).or_default() += 1;
+        }
+    }
+
+    // The day each skill reached an hour, counting the time on all its sources.
+    let skill_of: HashMap<&str, &str> = library.iter().map(|s| (s.id.as_str(), s.skill_id.as_str())).collect();
+    let mut logged = sessions().all(db).await?;
+    logged.sort_by_key(|s| s.day);
+    let mut so_far: HashMap<&str, i64> = HashMap::new();
+    let mut skills_hour = DayCounts::new();
+    for s in &logged {
+        let Some(skill) = skill_of.get(s.source_id.as_str()) else { continue };
+        let minutes = so_far.entry(skill).or_default();
+        let before = *minutes;
+        *minutes += i64::from(s.minutes.max(0));
+        if before < POLYMATH_MINUTES && *minutes >= POLYMATH_MINUTES {
+            *skills_hour.entry(s.day).or_default() += 1;
+        }
+    }
+
+    Ok(vec![
+        ("learning.finished", finished),
+        ("learning.early", early),
+        ("learning.learnt", learnt),
+        ("learning.noted", noted),
+        ("learning.skills_hour", skills_hour),
+    ])
 }

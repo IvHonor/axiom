@@ -177,3 +177,47 @@ async fn analytics_sort_each_lecture_by_where_it_stands() {
     assert_eq!(week.behind, 10, "everything due before today but last Tuesday's");
     assert_eq!((week.modules[0].due, week.modules[0].caught_up), (2, 0));
 }
+
+#[tokio::test]
+async fn achievements_count_lectures_weeks_on_top_and_perfect_modules() {
+    let db = setup().await;
+    let total = |days: &crate::playground::DayCounts| days.values().sum::<i64>();
+    let term = autumn(&db).await;
+    let m = module(&db, &term).await;
+    // Six lectures on the Tuesdays of weeks 1 to 6, and a lab on the first Thursday.
+    let lectures = add_schedule(&db, &m, Schedule { from_week: 1, to_week: 6, ..weekly(vec![1], vec![]) }).await.unwrap();
+    let lab = add_schedule(&db, &m, Schedule { kind: "lab".into(), from_week: 1, to_week: 1, ..weekly(vec![3], vec![]) }).await.unwrap();
+    // Every lecture attended and caught up on the day; the first reviewed and marked solid, with notes.
+    for l in &lectures {
+        let on = l.day.unwrap();
+        set_stage(&db, &l.id, "attended", true, on).await.unwrap();
+        set_stage(&db, &l.id, "caught_up", true, on).await.unwrap();
+    }
+    set_stage(&db, &lectures[0].id, "reviewed", true, day(9, 25)).await.unwrap();
+    let first = &lectures[0];
+    update_lecture(&db, &first.id, LectureFields { title: first.title.clone(), kind: "lecture".into(), week: first.week, day: first.day, topics: String::new(), recorded: true, confidence: Some(3), notes: "Big O".into() }).await.unwrap();
+    // The lab missed, then caught up on later.
+    set_stage(&db, &lab[0].id, "caught_up", true, day(9, 26)).await.unwrap();
+
+    let days: std::collections::HashMap<_, _> = super::analytics::achievement_days(&db, day(11, 20)).await.unwrap().into_iter().collect();
+    assert_eq!(total(&days["uni.attended"]), 6);
+    assert_eq!(total(&days["uni.hands_on"]), 0, "the lab was missed");
+    assert_eq!(total(&days["uni.second_chance"]), 1, "but caught up on");
+    assert_eq!(total(&days["uni.reviewed"]), 1);
+    assert_eq!(total(&days["uni.solid"]), 1);
+    assert_eq!(total(&days["uni.noted"]), 1);
+    assert_eq!(total(&days["uni.triple"]), 1);
+    assert_eq!(total(&days["uni.perfect"]), 1, "all six lectures attended");
+    // Week 1's lab was caught up within the week, so weeks 1 to 6 all ended with nothing behind.
+    assert_eq!(total(&days["uni.on_top"]), 6);
+    assert!(days["uni.on_top"].contains_key(&day(9, 27)), "counted on week 1's Sunday");
+
+    // A lecture left behind in week 7 spoils that week, and the weeks after it while it waits.
+    let late = add_schedule(&db, &m, Schedule { from_week: 7, to_week: 7, ..weekly(vec![1], vec![]) }).await.unwrap();
+    let days: std::collections::HashMap<_, _> = super::analytics::achievement_days(&db, day(11, 20)).await.unwrap().into_iter().collect();
+    assert_eq!(total(&days["uni.on_top"]), 6);
+    assert_eq!(total(&days["uni.perfect"]), 0, "one lecture not attended");
+    set_stage(&db, &late[0].id, "caught_up", true, late[0].day.unwrap()).await.unwrap();
+    let days: std::collections::HashMap<_, _> = super::analytics::achievement_days(&db, day(11, 20)).await.unwrap().into_iter().collect();
+    assert_eq!(total(&days["uni.on_top"]), 7);
+}

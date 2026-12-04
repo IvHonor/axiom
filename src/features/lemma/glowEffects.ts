@@ -4,6 +4,13 @@
 import * as THREE from "three";
 import { clockTurn, gearGeometry } from "./clockwork";
 import { cardGeometries } from "./greatLibrary";
+import { meteorShower } from "./cosmos";
+import { farrGlow } from "./heroes";
+import { triumphGlow } from "./rome";
+import { equationsGlow } from "./science";
+import { moneyGlow } from "./heist";
+import { hieroglyphsGlow } from "./egypt";
+import { confettiGlow } from "./party";
 import type { GlowEffect } from "./look";
 
 export function buildGlowEffect(kind: GlowEffect, root: THREE.Object3D, soft: THREE.Material) {
@@ -15,7 +22,7 @@ export function buildGlowEffect(kind: GlowEffect, root: THREE.Object3D, soft: TH
     group.add(mesh);
     return mesh;
   };
-  let update = (_time: number) => {};
+  let update = (_time: number, _cheer?: boolean) => {};
 
   if (kind === "embers") {
     const material = new THREE.MeshBasicMaterial({ color: "#ff9d4d", transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
@@ -86,6 +93,20 @@ export function buildGlowEffect(kind: GlowEffect, root: THREE.Object3D, soft: TH
       card.rotation.set(time * (0.7 + (i % 3) * 0.2) + i, time * (1.1 + (i % 4) * 0.16) + i * 2, Math.sin(time + i) * 0.5);
       card.scale.setScalar(0.92);
     });
+  } else if (kind === "meteor-shower") {
+    update = meteorShower(group);
+  } else if (kind === "farr") {
+    update = farrGlow(group);
+  } else if (kind === "triumph") {
+    update = triumphGlow(group);
+  } else if (kind === "equations") {
+    update = equationsGlow(group);
+  } else if (kind === "money") {
+    update = moneyGlow(group);
+  } else if (kind === "hieroglyphs") {
+    update = hieroglyphsGlow(group);
+  } else if (kind === "confetti") {
+    update = confettiGlow(group);
   } else if (kind === "mood-ink") {
     const drops = Array.from({ length: 15 }, (_, i) => {
       const material = new THREE.MeshStandardMaterial({ roughness: 0.16, metalness: 0.1, emissiveIntensity: 0.55 });
@@ -111,5 +132,6 @@ export function buildGlowEffect(kind: GlowEffect, root: THREE.Object3D, soft: TH
     }
     update = (time) => { group.rotation.y = time * 0.08; };
   }
-  return { group, update: (time: number) => update(time) };
+  /** `cheer`: Lemma is celebrating, which the Farr answers with its light. */
+  return { group, update: (time: number, cheer = false) => update(time, cheer) };
 }

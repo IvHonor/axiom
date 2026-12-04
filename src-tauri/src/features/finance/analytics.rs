@@ -10,7 +10,7 @@ use sea_orm::{ColumnTrait, DatabaseConnection, QueryFilter};
 use serde::Serialize;
 
 use super::entities::{category, transaction};
-use super::service::{categories, home, transactions};
+use super::service::{accounts, categories, home, rules, transactions};
 use crate::error::Result;
 use crate::features::period::{Compare, Headline, Period, Unit};
 
@@ -137,4 +137,84 @@ pub async fn report(db: &DatabaseConnection, period: Period) -> Result<FinanceAn
         categories: by_category,
         unconverted,
     })
+}
+
+
+/// For achievements alone (`crate::playground`), on this computer only (Finance is
+/// encrypted): statements imported, sorting rules made, transactions logged and
+/// categorised, recurring payments confirmed, money moved into savings, and finished
+/// months (counted on their last day) that came out in the green, or with every
+/// budgeted category under its budget.
+pub async fn achievement_days(db: &DatabaseConnection, today: Date) -> Result<Vec<(&'static str, crate::playground::DayCounts)>> {
+    use chrono::Datelike;
+    use crate::features::period::local_day;
+    use crate::playground::DayCounts;
+    let savings: std::collections::HashSet<String> = accounts().all(db).await?.into_iter().filter(|a| a.kind == "savings").map(|a| a.id).collect();
+    let all = transactions().all(db).await?;
+    let (mut logged, mut categorised, mut bills, mut saved) = (DayCounts::new(), DayCounts::new(), DayCounts::new(), DayCounts::new());
+    let mut imports: std::collections::HashSet<(Date, String)> = std::collections::HashSet::new();
+    // Each month's money in and out, and spending by category, in the home currency; transfers aren't either.
+    let mut months: HashMap<(i32, u32), (i64, i64, HashMap<String, i64>)> = HashMap::new();
+    for t in &all {
+        if t.import_ref.is_some() {
+            imports.insert((local_day(t.created_at), t.account_id.clone()));
+        }
+        // A transfer is two rows: count it once, from the side the money leaves.
+        if t.transfer_id.is_none() || t.amount < 0 {
+            *logged.entry(t.day).or_default() += 1;
+        }
+        if t.transfer_id.is_some() {
+            if t.amount > 0 && savings.contains(&t.account_id) {
+                *saved.entry(t.day).or_default() += 1;
+            }
+            continue;
+        }
+        if t.category_id.is_some() {
+            *categorised.entry(t.day).or_default() += 1;
+        }
+        if t.recurring_id.is_some() {
+            *bills.entry(t.day).or_default() += 1;
+        }
+        let value = t.home_amount.unwrap_or(t.amount);
+        let month = months.entry((t.day.year(), t.day.month())).or_default();
+        if value > 0 { month.0 += value } else { month.1 -= value }
+        if let (Some(category), true) = (&t.category_id, value < 0) {
+            *month.2.entry(category.clone()).or_default() -= value;
+        }
+    }
+    let mut statements = DayCounts::new();
+    for (day, _) in imports {
+        *statements.entry(day).or_default() += 1;
+    }
+    let mut made = DayCounts::new();
+    for r in rules().all(db).await? {
+        *made.entry(local_day(r.created_at)).or_default() += 1;
+    }
+    let budgets: Vec<(String, i64)> = categories().all(db).await?.into_iter().filter(|c| c.kind == "expense" && !c.archived).filter_map(|c| c.budget.map(|b| (c.id, b))).collect();
+    let (mut green, mut on_budget) = (DayCounts::new(), DayCounts::new());
+    for ((year, month), (income, spending, by_category)) in &months {
+        // Only months that are over.
+        let Some(first) = Date::from_ymd_opt(*year, *month, 1) else { continue };
+        let Some(next) = first.checked_add_months(chrono::Months::new(1)) else { continue };
+        if next > today {
+            continue;
+        }
+        let last = next.pred_opt().unwrap_or(first);
+        if income > spending && *spending > 0 {
+            *green.entry(last).or_default() += 1;
+        }
+        if !budgets.is_empty() && *spending > 0 && budgets.iter().all(|(id, budget)| by_category.get(id).copied().unwrap_or(0) <= *budget) {
+            *on_budget.entry(last).or_default() += 1;
+        }
+    }
+    Ok(vec![
+        ("finance.statements", statements),
+        ("finance.rules", made),
+        ("finance.categorised", categorised),
+        ("finance.bills", bills),
+        ("finance.logged", logged),
+        ("finance.saved", saved),
+        ("finance.green", green),
+        ("finance.on_budget", on_budget),
+    ])
 }

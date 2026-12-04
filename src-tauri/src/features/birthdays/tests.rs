@@ -116,3 +116,28 @@ async fn contacts_come_in_once_and_go_out_as_a_calendar() {
     assert!(ics.contains("DTSTART;VALUE=DATE:20261210"));
     assert!(ics.contains("RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1"), "29 February: the last day of February");
 }
+
+#[tokio::test]
+async fn achievements_count_people_details_months_and_birthdays_that_came_round() {
+    let db = setup().await;
+    let total = |days: &crate::playground::DayCounts| days.values().sum::<i64>();
+    let mut ada = someone("Ada", 3, 10, Some(1990), 7);
+    ada.notes = "Likes fountain pens".into();
+    ada.relation = "family".into();
+    let ada = create(&db, ada, today()).await.unwrap();
+    create(&db, someone("Ben", 3, 22, None, 0), today()).await.unwrap();
+    let mut cy = someone("Cy", 11, 2, None, 3);
+    cy.occasion = "anniversary".into();
+    cy.relation = "partner".into();
+    create(&db, cy, today()).await.unwrap();
+    // Ada was saved in June 2025, so her birthday has come round twice since: March 2026, and not yet again.
+    sea_orm::ConnectionTrait::execute_unprepared(&db, &format!("UPDATE birthdays SET created_at = '2025-06-01T12:00:00Z' WHERE id = '{}'", ada.id)).await.unwrap();
+
+    let days: std::collections::HashMap<_, _> = super::analytics::achievement_days(&db, today()).await.unwrap().into_iter().collect();
+    assert_eq!(total(&days["birthdays.people"]), 3);
+    assert_eq!(total(&days["birthdays.noted"]), 1);
+    assert_eq!(total(&days["birthdays.reminders"]), 2, "Ada and Cy are reminded early; Ben only on the day");
+    assert_eq!(total(&days["birthdays.relations"]), 3, "family, friend and partner");
+    assert_eq!(total(&days["birthdays.months"]), 1, "only March has a birthday; Cy's is an anniversary");
+    assert_eq!(days["birthdays.remembered"].keys().copied().collect::<Vec<_>>(), [day(2026, 3, 10)], "Ada's birthday in March, after she was saved; Ben and Cy were only just added");
+}

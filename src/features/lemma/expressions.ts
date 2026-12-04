@@ -36,6 +36,12 @@ const RESTING: Record<Personality, Expression> = {
   automaton: { ...EXPRESSIONS.idle, eyes: [1.14, 1.14], brows: [0, 0], browY: [0.23, 0.23], mouth: "flat" },
   muse: { ...EXPRESSIONS.idle, eyes: [0.86, 0.86], gaze: [0.018, 0.02], brows: [0.14, -0.14], browY: [0.22, 0.22] },
   jekyll: { ...EXPRESSIONS.idle, eyes: [1.02, 0.72], brows: [0.1, 0.32], browY: [0.22, 0.17] },
+  astrologer: { ...EXPRESSIONS.idle, eyes: [0.9, 0.9], gaze: [0.02, 0.035], brows: [0.12, -0.12], browY: [0.23, 0.23], mouth: "smile" },
+  mastermind: { ...EXPRESSIONS.idle, eyes: [0.78, 0.78], gaze: [0.04, 0.01], brows: [0.14, 0.02], browY: [0.22, 0.24], mouth: "smile" },
+  sphinx: { ...EXPRESSIONS.idle, eyes: [0.7, 0.7], gaze: [-0.03, 0.02], brows: [0.06, 0.06], browY: [0.25, 0.25], mouth: "smile" },
+  professor: { ...EXPRESSIONS.idle, eyes: [1.05, 1.05], gaze: [0.03, 0.04], brows: [0.18, -0.05], browY: [0.26, 0.24], mouth: "smile" },
+  stoic: { ...EXPRESSIONS.idle, eyes: [0.82, 0.82], gaze: [0, 0.01], brows: [0, 0], browY: [0.22, 0.22], mouth: "smile" },
+  herald: { ...EXPRESSIONS.idle, eyes: [1.08, 1.08], gaze: [0, 0.05], brows: [0.06, -0.06], browY: [0.27, 0.27], mouth: "smile" },
 };
 
 export function expressionOf(mood: Mood, personality: Personality, compact = false): Expression {

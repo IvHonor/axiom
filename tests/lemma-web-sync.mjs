@@ -158,7 +158,7 @@ try {
   const verdigris = dialog(planner).getByRole("button", { name: "Verdigris", exact: true });
   await until(async () => (await verdigris.getAttribute("data-locked")) === null, "Routines made on the website did not earn their reward there");
   await until(() => profile("achievements.rewards", "planner").includes("verdigris"), "The reward earned on the website did not reach the account");
-  await until(() => ["tie", "round-glasses"].every(id => profile("achievements.rewards", "planner").includes(id)), "Steps counted on the desktop did not earn their items on the website");
+  await until(() => ["tie", "heart-shades"].every(id => profile("achievements.rewards", "planner").includes(id)), "Steps counted on the desktop did not earn their items on the website");
   assert.equal(await dialog(planner).getByRole("button", { name: "Loupe", exact: true }).getAttribute("data-locked"), "true", "Only what was earned unlocks");
   await planner.keyboard.press("Escape");
   await dialog(planner).waitFor({ state: "detached" });

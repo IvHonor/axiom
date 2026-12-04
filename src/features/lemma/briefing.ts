@@ -55,6 +55,12 @@ const INTROS: Record<Personality, string> = {
   automaton: "Daily schedule loaded. Reporting.",
   muse: "Here is today's blank page, and what might fill it.",
   jekyll: "Good day to you. Allow me to present the day's affairs.",
+  astrologer: "The stars have spoken. Here is what your day holds.",
+  herald: "Hear ye, hear ye! The day's quests are proclaimed.",
+  stoic: "Here is the day. Take it one thing at a time.",
+  professor: "Good morning! Here are today's experiments.",
+  mastermind: "Here's the plan for today.",
+  sphinx: "Today's riddles, and their answers.",
 };
 
 const SIGNOFFS: Record<Personality, [morning: string, day: string, evening: string]> = {
@@ -67,6 +73,12 @@ const SIGNOFFS: Record<Personality, [morning: string, day: string, evening: stri
   automaton: ["All systems wound. Proceed.", "Midday check complete. You remain on schedule.", "Evening cycle begun. Rest is scheduled."],
   muse: ["What will you make of this morning?", "The middle of a story is where it gets good.", "What would you like to remember about today?"],
   jekyll: ["A fine morning for it. (Do hurry.) Forgive me.", "You are doing splendidly. (So far.) I do apologise.", "Rest well tonight. (I shan't.) Pay that no mind."],
+  astrologer: ["The morning stars favour a bold start.", "The afternoon sky looks kind to you.", "The evening stars say: rest well."],
+  herald: ["Hear ye! The morning's deeds await.", "Hear ye! The afternoon is yours to conquer.", "Hear ye! The evening approacheth. Finish strong."],
+  stoic: ["Morning. Begin with what matters.", "Afternoon. Steady on.", "Evening. Finish well, then rest."],
+  professor: ["Morning! A fresh mind for fresh ideas.", "Afternoon! The experiments continue.", "Evening! Time to write up the results."],
+  mastermind: ["Morning. The crew's ready.", "Afternoon. Stick to the plan.", "Evening. Time for the getaway."],
+  sphinx: ["The sun rises. Answer me this day.", "The sun is high. The riddle continues.", "The sun sets. What did today teach you?"],
 };
 
 const QUIET: Record<Personality, string> = {
@@ -79,6 +91,12 @@ const QUIET: Record<Personality, string> = {
   automaton: "No urgent items detected. Spare capacity available.",
   muse: "Nothing presses on the page today. What would you write there, if you could write anything?",
   jekyll: "Nothing urgent today, I am pleased to report. (How dull.) Do enjoy the calm.",
+  astrologer: "Nothing urgent in your stars today. A clear sky, and room to wander.",
+  herald: "Hear ye! No urgent quests today. The realm is at peace.",
+  stoic: "Nothing urgent today. A quiet day is a gift; use it well.",
+  professor: "Nothing urgent today! Perfect conditions for curiosity.",
+  mastermind: "Nothing urgent today. A quiet day to plan the next job.",
+  sphinx: "Nothing urgent today. The desert is quiet. Ponder something.",
 };
 
 const plural = (n: number, word: string, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;

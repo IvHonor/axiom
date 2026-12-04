@@ -6,7 +6,10 @@
 import { dayKey } from "../../features/playground/stats";
 import { DEMO, rowsOf, snapshot } from "../runtime";
 import { account } from "./account";
+import { boardDays } from "./boardDays";
+import { learningDays } from "./learningDays";
 import { readingDays } from "./readingDays";
+import { uniDays } from "./uniDays";
 import type { Handlers } from "./types";
 
 type Days = Record<string, number>;
@@ -25,8 +28,11 @@ async function days(): Promise<Record<string, Days>> {
   Object.assign(out, readingDays({ books: rowsOf(records, "reading_books"), sessions: rowsOf(records, "reading_sessions"), notes: rowsOf(records, "reading_notes"), reads: rowsOf(records, "reading_reads") }));
   for (const s of rowsOf(records, "learning_sessions")) add(metric("learning.minutes"), s.data.day, num(s.data.minutes));
   for (const u of rowsOf(records, "learning_units")) add(metric("learning.units"), u.data.done_on, 1);
+  Object.assign(out, learningDays({ sources: rowsOf(records, "learning_sources"), units: rowsOf(records, "learning_units"), sessions: rowsOf(records, "learning_sessions") }));
   for (const l of rowsOf(records, "uni_lectures")) add(metric("uni.caught_up"), l.data.caught_up_on, 1);
+  Object.assign(out, uniDays({ terms: rowsOf(records, "uni_terms"), modules: rowsOf(records, "uni_modules"), lectures: rowsOf(records, "uni_lectures") }));
   for (const t of rowsOf(records, "project_board_tasks")) add(metric("project_board.done"), localDay(t.data.completed_at), 1);
+  Object.assign(out, boardDays({ tasks: rowsOf(records, "project_board_tasks"), labels: rowsOf(records, "project_board_task_labels"), items: rowsOf(records, "project_board_checklist_items"), templates: rowsOf(records, "project_board_templates") }));
 
   const top: Record<string, [number, number]> = {};
   for (const t of rowsOf(records, "daily_plan_tasks")) {

@@ -116,7 +116,7 @@ pub struct LemmaCard {
 }
 
 pub const MAX_LEMMA_NAME: usize = 24;
-pub const PERSONALITIES: &[&str] = &["standard", "cheerful", "calm", "direct", "witty", "coach", "automaton", "muse", "jekyll"];
+pub const PERSONALITIES: &[&str] = &["standard", "cheerful", "calm", "direct", "witty", "coach", "automaton", "muse", "jekyll", "astrologer", "herald", "stoic", "professor", "mastermind", "sphinx"];
 /// The `Look` fields, so nothing else rides along to other people's screens.
 const LOOK_FIELDS: &[&str] = &[
     "glow", "shell", "shape", "accessory", "facewear", "neckwear", "finish", "headwearColor", "facewearColor", "neckwearColor", "holdingColor", "jewelColor", "holding", "glowEffect",

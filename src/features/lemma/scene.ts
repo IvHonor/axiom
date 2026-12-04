@@ -97,6 +97,8 @@ export function createCompanionScene(host: HTMLElement, initial: SceneState, ava
   screen.visible = false;
   let screenColor = "#e8fbff";
   let drawn = "";
+  // His settled lean, kept apart so an item performance's own tilts don't feed back into it.
+  const settled = { x: 0, y: 0, z: 0 };
   function draw(text: string, color: string) {
     const ctx = screenCanvas.getContext("2d");
     if (!ctx) return;
@@ -137,11 +139,14 @@ export function createCompanionScene(host: HTMLElement, initial: SceneState, ava
   /** Readies the big animations' effects while nothing's happening, so they don't stall as they begin. */
   function prepareRoutine() {
     const kind = routineFor(state.look.holding, state.admin, state.firstLight), built = model;
-    if (kind !== "long-hour" && kind !== "last-word" && kind !== "gyges-ring" && kind !== "true-compass") return;
+    if (kind !== "long-hour" && kind !== "last-word" && kind !== "gyges-ring" && kind !== "true-compass" && kind !== "event-horizon" && kind !== "hercules-club" && kind !== "eagle-standard" && kind !== "newtons-apple" && kind !== "loot-bag" && kind !== "sarcophagus" && kind !== "birthday-cake") return;
     window.setTimeout(() => {
       if (disposed || lost || built !== model || state.compact) return;
+      // Some animations move the whole body (Event Horizon swallows it), so put it back exactly as it was.
+      const body = built.body, pose = [body.position.clone(), body.rotation.clone(), body.scale.clone()] as const;
       for (const progress of [0.3, 0.55, 0.78]) { performItem(built, { kind, progress }, time); renderer.compile(scene, camera); }
       performItem(built, null, time);
+      body.position.copy(pose[0]); body.rotation.copy(pose[1]); body.scale.copy(pose[2]); body.visible = true;
     }, 400);
   }
 
@@ -211,10 +216,10 @@ export function createCompanionScene(host: HTMLElement, initial: SceneState, ava
     const attentive = ["listening", "speaking", "acknowledged"].includes(mood);
     const targetYaw = (attentive ? base * 0.25 : base) + pose.bodyX * 0.30 + (moving ? looking * movement : 0);
     const nod = pose.nod;
-    model.body.rotation.y = THREE.MathUtils.lerp(model.body.rotation.y, targetYaw, lerp);
-    model.body.rotation.x = THREE.MathUtils.lerp(model.body.rotation.x, tilt + nod - pose.lean + (facing ? facing.y * 0.18 : 0) + pose.bodyY * 0.12, lerp);
+    model.body.rotation.y = settled.y = THREE.MathUtils.lerp(settled.y, targetYaw, lerp);
+    model.body.rotation.x = settled.x = THREE.MathUtils.lerp(settled.x, tilt + nod - pose.lean + (facing ? facing.y * 0.18 : 0) + pose.bodyY * 0.12, lerp);
     const lean = mood === "concerned" ? -0.07 : mood === "puzzled" ? 0.13 : mood === "waiting" ? 0.07 : idleGlance ? idleTilt : Math.sin(t * 0.65) * 0.025 * movement;
-    model.body.rotation.z = THREE.MathUtils.lerp(model.body.rotation.z, lean * (moving ? pose.energy : 0) + pose.tilt, lerp);
+    model.body.rotation.z = settled.z = THREE.MathUtils.lerp(settled.z, lean * (moving ? pose.energy : 0) + pose.tilt, lerp);
     // An automaton's idle bob moves in small notches rather than a smooth wave.
     const bob = Math.sin(t * (mood === "sleepy" ? 0.8 : 1.6) * pose.speed);
     model.body.position.y = (moving ? (state.personality === "automaton" ? Math.round(bob * 3) / 3 : bob) * 0.04 * movement : 0) + pose.bounce + (moving && !state.focused && mood === "happy" && age < 0.9 ? Math.sin(age / 0.9 * Math.PI) * 0.07 * state.movement : 0);
@@ -294,12 +299,13 @@ export function createCompanionScene(host: HTMLElement, initial: SceneState, ava
     if (moving) clock += dt * Math.min(1, movement) * (1 - (model.watch?.stillness ?? 0));
     const turn = clockTurn(clock) + (model.watch?.drive ?? 0);
     for (const spinner of model.spinners) spinner.object.rotation.z = spinner.phase + spinner.rate * turn;
-    model.glowEffect.update(clock);
+    model.glowEffect.update(clock, mood === "happy");
     model.globe?.tick(moving ? dt : 0, clock, model.body.rotation.y, model.body.rotation.x);
     if (model.compass) model.compass.part.steady = state.compassSteady ?? true;
     for (const tick of model.tickers) tick(clock, moving ? dt : 1);
     if (model.gyges) model.gyges.ring.visible = !state.working;
     if (model.ink) model.ink.quill.visible = !state.working;
+    if (model.horizon) model.horizon.star.visible = !state.working;
     model.hologram.uniforms.time.value = clock;
     model.pulse.visible = mood === "listening" || busy || mood === "waiting";
     model.pulse.scale.setScalar(mood === "listening" ? 1 + level * 0.28 : 1 + Math.sin(t * 2) * 0.035);

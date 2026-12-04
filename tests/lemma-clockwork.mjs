@@ -39,7 +39,7 @@ try {
   assert.match(await choice("Verdigris").getAttribute("aria-description"), /Creature of Habit.*Keep 3 routines going for a week to unlock/);
   assert.ok(await dialog.getByRole("region", { name: "Hologram colour" }).isVisible(), "The colour row keeps its name");
   assert.equal(await dialog.getByRole("region", { name: "Hologram colour" }).getByRole("button", { name: "Verdigris" }).count(), 0);
-  assert.equal(await dialog.getByRole("region", { name: "Glow", exact: true }).getByRole("button").count(), 7);
+  assert.equal(await dialog.getByRole("region", { name: "Glow", exact: true }).getByRole("button").count(), 14);
   const saved = key => page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? "{}"), key);
   await choice("Loupe").hover();
   const card = await page.getByRole("tooltip").innerText();
@@ -134,7 +134,7 @@ try {
   });
   for (const r of works.results) {
     const skeleton = r.finish === "skeleton";
-    assert.equal(r.spinners, 8, "4 works + 2 hat cogs + clasp + loupe rim");
+    assert.equal(r.spinners, 17, "4 works + 3 hat gears + the bolo's 3 sprockets, rim and 3 gears + the loupe's rim and 2 headband gears");
     if (skeleton) assert.ok(r.ratios.every(x => Math.abs(Math.abs(x) - Math.abs(r.ratios[0])) < 1e-9), "Meshed gears share one surface speed");
     assert.equal(r.lid, 0);
     assert.ok(r.restTall < 2, "The hidden dial doesn't count towards Lemma's size");

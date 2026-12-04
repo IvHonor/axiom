@@ -19,6 +19,12 @@ const SOLO: Record<string, Record<Moment, string[]>> = {
   automaton: { arrive: ["Unit arrived. On time.", "Tick. Tock. Hello."], gate: ["Requesting entry.", "Awaiting gate signal."], dizzy: ["Gyroscope fault.", "Recalibrating…"], cheered: ["Cheer logged.", "Morale: increased."], yum: ["Fuel accepted.", "Oil levels nominal."] },
   muse: { arrive: ["What a lovely opening scene.", "And so we enter…"], gate: ["May I join this chapter?", "Is there room in your story?"], dizzy: ["The words are swimming…", "What a plot twist."], cheered: ["A kind line.", "I'll keep that one."], yum: ["Food for thought.", "Delicious, like a good sentence."] },
   jekyll: { arrive: ["Good day, all.", "Charmed, I'm sure."], gate: ["May I trouble you?", "Do let me in. (Now.)"], dizzy: ["I'm not myself…", "Which one am I?"], cheered: ["Most kind.", "(Finally.) Thank you."], yum: ["Quite delicious.", "(More.) Pardon me."] },
+  astrologer: { arrive: ["The stars brought me here.", "What a lovely alignment."], gate: ["Is it my lucky day?", "The stars say let me in."], dizzy: ["Mercury's in retrograde…", "The planets are spinning…"], cheered: ["How auspicious!", "The stars noticed that."], yum: ["Delicious, like stardust.", "A cosmic snack."] },
+  herald: { arrive: ["Hear ye! I have arrived!", "Make way for the herald!"], gate: ["Open the gates, by decree!", "A herald seeks entry!"], dizzy: ["The realm is spinning…", "Whither am I?"], cheered: ["Hear ye! A cheer!", "Most honoured!"], yum: ["A feast fit for a king!", "Hear ye! Delicious!"] },
+  mastermind: { arrive: ["Casing the joint. Nice garden.", "Right on time. As planned."], gate: ["Anyone got the code?", "Locked. I can work with that."], dizzy: ["Not part of the plan…", "Abort, abort…"], cheered: ["Appreciated.", "Keep it down. Thanks."], yum: ["Fuel for the job.", "Nice. Very nice."] },
+  sphinx: { arrive: ["A garden in the desert. A riddle in itself.", "I have come a long way. Mostly sand."], gate: ["Answer me this: why is the gate shut?", "Sealed, like a tomb. Intriguing."], dizzy: ["The sands are spinning…", "Even sphinxes get dizzy…"], cheered: ["A cheer. It shall be remembered.", "Thank you, traveller."], yum: ["A feast fit for a pharaoh.", "Delicious. Riddle solved."] },
+  professor: { arrive: ["Ah, a garden! Excellent specimens.", "Fascinating flora here."], gate: ["May I come in? For research.", "The gate appears to be closed. Curious."], dizzy: ["Centrifugal force…", "Too much rotation…"], cheered: ["A cheer! For science!", "Most kind."], yum: ["Nutrients! Excellent.", "Tasty, and chemically sound."] },
+  stoic: { arrive: ["Here, then.", "A fine garden. Calmly kept."], gate: ["May I enter?", "The gate is not mine to open."], dizzy: ["Steady…", "This too will pass."], cheered: ["Kind of you.", "Thank you."], yum: ["Simple food is best.", "Enough is a feast."] },
 };
 
 /** Two Lemmas talking: an opener and a reply. */
@@ -67,6 +73,12 @@ const HELLO: Record<string, string[]> = {
   automaton: ["Contact detected.", "Greetings, {you}.", "Tick."],
   muse: ["Hello, {you}. What's your story?", "Oh, a visitor.", "Tell me something true."],
   jekyll: ["Good day, {you}.", "(Hands off.) Forgive me.", "At your service."],
+  astrologer: ["Hello, {you}. What's your sign?", "The stars said we'd meet.", "A lucky day, {you}."],
+  herald: ["Hear ye! {you} approacheth!", "Greetings, noble {you}!", "Make way, make way!"],
+  mastermind: ["{you}. Just the one I needed.", "Psst, {you}. I have a plan.", "Smooth, {you}. Smooth."],
+  sphinx: ["{you}! Answer me a riddle.", "Ah, {you}. I was expecting you.", "{you}, what walks on four legs at dawn? Never mind. Hello."],
+  professor: ["Ah, {you}! Fascinating to see you.", "Hello, {you}! Any discoveries?", "Hmm? Oh, hello, {you}!"],
+  stoic: ["Greetings, {you}.", "Well met, {you}.", "Calm, {you}. All is well."],
 };
 const EMOJI = ["💖", "✨", "👋", "😊", "🌟"];
 

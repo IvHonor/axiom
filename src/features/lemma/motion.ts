@@ -8,6 +8,12 @@ const STYLE: Record<Personality, { speed: number; energy: number }> = {
   automaton: { speed: 1.5, energy: 0.4 },
   muse: { speed: 0.78, energy: 0.8 },
   jekyll: { speed: 0.95, energy: 0.9 },
+  astrologer: { speed: 0.82, energy: 0.85 },
+  herald: { speed: 1.08, energy: 1.15 },
+  stoic: { speed: 0.75, energy: 0.6 },
+  professor: { speed: 1.05, energy: 1.0 },
+  mastermind: { speed: 0.9, energy: 0.8 },
+  sphinx: { speed: 0.72, energy: 0.6 },
 };
 /** An automaton's head and eyes turn in small ticks. */
 const NOTCH = 0.2;

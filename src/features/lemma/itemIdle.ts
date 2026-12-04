@@ -1,8 +1,8 @@
 import type { Holding } from "./look";
 
-export type IdleRoutine = "coffee" | "book" | "plant" | "glitch" | "first-light" | "long-hour" | "last-word" | "gyges-ring" | "true-compass";
-export const IDLE_DURATION: Record<IdleRoutine, number> = { coffee: 7, book: 8, plant: 8.5, glitch: 7.5, "first-light": 7, "long-hour": 10.5, "last-word": 11, "gyges-ring": 12, "true-compass": 14 };
-export const routineFor = (holding: Holding, admin: boolean, firstLight = false): IdleRoutine | null => holding === "coffee" || holding === "book" || holding === "plant" || holding === "long-hour" || holding === "last-word" || holding === "gyges-ring" || holding === "true-compass" ? holding : holding === "glitch" && admin ? "glitch" : holding === "first-light" && firstLight ? "first-light" : null;
+export type IdleRoutine = "coffee" | "book" | "plant" | "glitch" | "first-light" | "long-hour" | "last-word" | "gyges-ring" | "true-compass" | "event-horizon" | "hercules-club" | "eagle-standard" | "newtons-apple" | "loot-bag" | "sarcophagus" | "birthday-cake";
+export const IDLE_DURATION: Record<IdleRoutine, number> = { coffee: 7, book: 8, plant: 8.5, glitch: 7.5, "first-light": 7, "long-hour": 10.5, "last-word": 11, "gyges-ring": 12, "true-compass": 14, "event-horizon": 10, "hercules-club": 10, "eagle-standard": 12, "newtons-apple": 11, "loot-bag": 14, sarcophagus: 15, "birthday-cake": 12 };
+export const routineFor = (holding: Holding, admin: boolean, firstLight = false): IdleRoutine | null => holding === "coffee" || holding === "book" || holding === "plant" || holding === "long-hour" || holding === "last-word" || holding === "gyges-ring" || holding === "true-compass" || holding === "event-horizon" || holding === "hercules-club" || holding === "eagle-standard" || holding === "newtons-apple" || holding === "loot-bag" || holding === "sarcophagus" || holding === "birthday-cake" ? holding : holding === "glitch" && admin ? "glitch" : holding === "first-light" && firstLight ? "first-light" : null;
 export interface IdleInput {
   now: number;
   /** A routine may start. */

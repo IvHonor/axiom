@@ -9,7 +9,7 @@ const TAU = Math.PI * 2;
 /** Each piece's own colour, until someone picks another. */
 export const HEADWEAR_COLOURS: Record<EverydayHeadwear, string> = { "bucket-hat": "#7f8c69", beret: "#2c3a56", "flat-cap": "#6e5c47", headband: "#ece7dc", "sun-hat": "#e2cc98" };
 export const NECKWEAR_COLOURS: Record<EverydayNeckwear, string> = { scarf: "#b4493c", bandana: "#b5362f", "chain-necklace": "#d8b25c", lanyard: "#2f6fb0", "bead-necklace": "#e6dfd0" };
-export const FACEWEAR_COLOURS: Record<EverydayFacewear, string> = { "round-glasses": "#b58a4c", aviators: "#c9ccd2", "cat-eye": "#b3344f", "tinted-glasses": "#23262c" };
+export const FACEWEAR_COLOURS: Record<EverydayFacewear, string> = { "heart-shades": "#e0386b", aviators: "#c9ccd2", "cat-eye": "#b3344f", "tinted-glasses": "#23262c" };
 
 // ---------- Headwear ----------
 
@@ -275,12 +275,24 @@ function frames(face: THREE.Object3D, frame: THREE.Material, lens: THREE.Materia
   }
 }
 
-function roundGlasses(face: THREE.Object3D, frame: THREE.Material) {
-  const lens = glass("#dff0f2", 0.14);
-  frames(face, frame, lens, (pen, k) => pen.absarc(0, 0, 0.142 * k, 0, TAU, false), 0.88, 0.012, 0.05);
-  add(face, tubeOf([[-0.082, 0.07, 0.012], [-0.04, 0.1, 0.018], [0, 0.108, 0.02], [0.04, 0.1, 0.018], [0.082, 0.07, 0.012]], 0.0085, 16), frame);
-  const pad = metal("#e6e3db", "#3a382f", 0.1);
-  for (const side of [-1, 1]) add(face, new THREE.SphereGeometry(0.012, 8, 6), pad, side * 0.075, -0.015, 0.012).scale.y = 1.5;
+/** Heart-shaped sunglasses: chunky rounded frames, rosy lenses with a glint in each. */
+function heartShades(face: THREE.Object3D, frame: THREE.Material) {
+  const lens = glass("#ff6f9a", 0.62);
+  frames(face, frame, lens, (pen, k) => {
+    // Drawn round from the bottom point, its tip and dip softened so there are no sharp corners.
+    pen.moveTo(0.012 * k, -0.128 * k); pen.quadraticCurveTo(0, -0.136 * k, -0.012 * k, -0.128 * k);
+    pen.bezierCurveTo(-0.07 * k, -0.085 * k, -0.172 * k, -0.025 * k, -0.17 * k, 0.05 * k);
+    pen.bezierCurveTo(-0.168 * k, 0.125 * k, -0.082 * k, 0.155 * k, -0.036 * k, 0.112 * k);
+    pen.quadraticCurveTo(0, 0.08 * k, 0.036 * k, 0.112 * k);
+    pen.bezierCurveTo(0.082 * k, 0.155 * k, 0.168 * k, 0.125 * k, 0.17 * k, 0.05 * k);
+    pen.bezierCurveTo(0.172 * k, -0.025 * k, 0.07 * k, -0.085 * k, 0.012 * k, -0.128 * k);
+  }, 0.8, 0.024, 0.1);
+  add(face, tubeOf([[-0.07, 0.085, 0.014], [0, 0.1, 0.022], [0.07, 0.085, 0.014]], 0.012, 12), frame);
+  const glint = new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.55, depthWrite: false });
+  for (const side of [-1, 1]) {
+    add(face, new THREE.CircleGeometry(0.016, 12), glint, side * 0.22 - 0.06, 0.085, 0.03);
+    add(face, new THREE.CircleGeometry(0.008, 10), glint, side * 0.22 - 0.03, 0.105, 0.03);
+  }
 }
 
 function aviators(face: THREE.Object3D, frame: THREE.Material) {
@@ -319,7 +331,7 @@ function tintedGlasses(face: THREE.Object3D, frame: THREE.Material, tint: THREE.
 
 /** Builds the piece; tinted glasses hand back their lens so it can follow the hologram colour. */
 export function everydayFacewear(id: EverydayFacewear, face: THREE.Object3D, frame: THREE.Material, tint: THREE.Color) {
-  if (id === "round-glasses") roundGlasses(face, frame);
+  if (id === "heart-shades") heartShades(face, frame);
   else if (id === "aviators") aviators(face, frame);
   else if (id === "cat-eye") catEye(face, frame);
   else return tintedGlasses(face, frame, tint);

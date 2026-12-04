@@ -10,7 +10,7 @@ import { getDays } from "../../playground/api";
 import { RULES } from "../../playground/rules";
 import { usePlayground } from "../../playground/store";
 import { STANDARD, useLook, type Look } from "../look";
-import { ACHIEVEMENT_METRICS, ACHIEVEMENTS, AREAS, type Achievement, type Known, type SharedCounts } from "./catalog";
+import { ACHIEVEMENT_METRICS, ACHIEVEMENTS, AREAS, COMING_SOON_AREAS, type Achievement, type Known, type SharedCounts } from "./catalog";
 import { progressOf, type Progress } from "./progress";
 import { useSecrets } from "./secrets";
 import { useSharedCounts } from "./useAchievementRewards";
@@ -23,12 +23,13 @@ export type State =
 export interface Standing { achievement: Achievement; state: State }
 export interface AreaStanding { area: string; standings: Standing[] }
 
-/** The web can't read encrypted areas, so these aren't counted there (see src/web/commands/playground.ts). */
-const NOT_ON_WEB = ["active", "journal.days", "goals.checkins", ...ACHIEVEMENT_METRICS.filter((metric) => metric.startsWith("journal."))];
+/** The web can't read encrypted areas (Journal, Goals, Finance, Notes, Birthdays), so these aren't counted there (see src/web/commands/playground.ts). */
+const ENCRYPTED = ["journal.", "goals.", "finance.", "notes.", "birthdays."];
+const NOT_ON_WEB = ["active", "journal.days", "goals.checkins", ...ACHIEVEMENT_METRICS.filter((metric) => ENCRYPTED.some((area) => metric.startsWith(area)))];
 const LOOKS: (keyof Look)[] = ["glow", "shell", "shape", "accessory", "facewear", "neckwear", "finish", "holding", "glowEffect"];
 
 export function stateOf(a: Achievement, known: Known | null, shared: SharedCounts = {}): State {
-  if (!a.count) return { kind: "soon" };
+  if (!a.count || COMING_SOON_AREAS.includes(a.area)) return { kind: "soon" };
   const here = known ? a.count(known) : undefined;
   // Another device may have counted further, or be the only one able to.
   const count = shared[a.id] === undefined ? here : Math.max(here ?? 0, shared[a.id]);

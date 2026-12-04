@@ -270,3 +270,36 @@ async fn analytics_count_a_month_against_the_same_days_of_the_last() {
     assert_eq!((week.spending.now, week.budgeted), (Some(500.0), None));
     assert!(week.categories.iter().all(|c| c.budget.is_none()));
 }
+
+#[tokio::test]
+async fn achievements_count_logging_saving_and_good_months() {
+    let (db, current) = ready().await;
+    let total = |days: &crate::playground::DayCounts| days.values().sum::<i64>();
+    let savings = add_account(&db, account_fields("Savings", "savings", "GBP", 0)).await.unwrap().id;
+    // A groceries budget of £100 a month.
+    let groceries = categories().all(&db).await.unwrap().into_iter().find(|c| c.id == "cat-groceries").unwrap();
+    update_category(&db, &groceries.id, CategoryFields { name: groceries.name.clone(), kind: groceries.kind.clone(), color: groceries.color.clone(), icon: groceries.icon.clone(), budget: Some(10_000) }).await.unwrap();
+    // September: paid £2,000, spent £80 on groceries (under budget), saved £200.
+    add_transaction(&db, tx(&current, day(9, 1), 200_000, "Salary", None)).await.unwrap();
+    add_transaction(&db, tx(&current, day(9, 5), -8_000, "Tesco", Some("cat-groceries"))).await.unwrap();
+    let mut transfer = tx(&current, day(9, 6), 20_000, "", None);
+    transfer.transfer_account_id = Some(savings.clone());
+    add_transaction(&db, transfer).await.unwrap();
+    // October: no income, £150 on groceries (over budget), uncategorised coffee.
+    add_transaction(&db, tx(&current, day(10, 3), -15_000, "Tesco", Some("cat-groceries"))).await.unwrap();
+    add_transaction(&db, tx(&current, day(10, 4), -350, "Coffee", None)).await.unwrap();
+    // A recurring bill, confirmed.
+    let rent = add_recurring(&db, RecurringFields { name: "Rent".into(), amount: -95_000, account_id: current.clone(), category_id: Some("cat-housing".into()), every: "month".into(), starts_on: day(9, 28), ends_on: None }).await.unwrap();
+    confirm(&db, &rent.id, day(9, 28), None).await.unwrap();
+
+    let days: std::collections::HashMap<_, _> = super::analytics::achievement_days(&db, day(11, 20)).await.unwrap().into_iter().collect();
+    assert_eq!(total(&days["finance.logged"]), 6, "the transfer counted once");
+    assert_eq!(total(&days["finance.categorised"]), 3, "groceries twice, and the rent");
+    assert_eq!(total(&days["finance.bills"]), 1);
+    assert_eq!(total(&days["finance.saved"]), 1);
+    assert_eq!(days["finance.green"].keys().copied().collect::<Vec<_>>(), [day(9, 30)], "September: more in than out");
+    assert_eq!(days["finance.on_budget"].keys().copied().collect::<Vec<_>>(), [day(9, 30)], "October went over");
+    // This month isn't over, so it doesn't count yet.
+    let early: std::collections::HashMap<_, _> = super::analytics::achievement_days(&db, day(9, 20)).await.unwrap().into_iter().collect();
+    assert_eq!(total(&early["finance.green"]), 0);
+}

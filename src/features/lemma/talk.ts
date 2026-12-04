@@ -61,6 +61,12 @@ const HINTS: Record<Personality, string[]> = {
   automaton: ["Input not recognised. Double-click to begin speech.", "Single tap logged. Double-click to talk."],
   muse: ["A tap is only a comma. Double-click, and tell me more.", "Is there something you'd like to say? Double-click me."],
   jekyll: ["Do double-click, my friend. (Stop poking me.) Forgive me.", "A double-click, if you please. (Or else.) Pardon me."],
+  astrologer: ["The stars say double-click. They're rarely wrong.", "A tap is a wish. Double-click, and I'll listen."],
+  herald: ["Hear ye! Double-click to summon the herald.", "To speak with me, double-click, by decree."],
+  stoic: ["Double-click, and I will listen.", "To talk, double-click. Calmly."],
+  mastermind: ["Double-click. I'll lay out the plan.", "Want in? Double-click."],
+  sphinx: ["What opens with two clicks? Me. Try it.", "Double-click, and ask me anything."],
+  professor: ["Double-click to talk! Questions welcome.", "A double-click, and I'm all ears. Well, sensors."],
 };
 
 /** How to talk to him, said his way. */

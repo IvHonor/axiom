@@ -5,7 +5,7 @@ import { useMemo, useSyncExternalStore } from "react";
 import { onSettingSynced, readSetting, saveSetting } from "../../lib/settings";
 import { useAchievementRewards } from "./achievements/useAchievementRewards";
 
-export type Personality = "standard" | "cheerful" | "calm" | "direct" | "witty" | "coach" | "automaton" | "muse" | "jekyll";
+export type Personality = "standard" | "cheerful" | "calm" | "direct" | "witty" | "coach" | "automaton" | "muse" | "jekyll" | "astrologer" | "herald" | "stoic" | "professor" | "mastermind" | "sphinx";
 
 export interface Persona {
   /** What it's called; "" is Lemma. */
@@ -28,6 +28,12 @@ export const PERSONALITIES: { id: Personality; name: string; description: string
   { id: "automaton", name: "Automaton", description: "Precise, mechanical and always on schedule.", reward: "automaton" },
   { id: "muse", name: "The Muse", description: "Thoughtful and poetic, with a gentle question.", reward: "muse" },
   { id: "jekyll", name: "Jekyll & Hyde", description: "Impeccably polite, apart from the occasional aside.", reward: "jekyll" },
+  { id: "astrologer", name: "The Astrologer", description: "Reads your day in the stars, with a playful horoscope or two.", reward: "astrologer" },
+  { id: "mastermind", name: "The Mastermind", description: "Smooth and unflappable, with a plan for everything.", reward: "mastermind" },
+  { id: "sphinx", name: "The Sphinx", description: "Ancient and playful, speaking in riddles.", reward: "sphinx" },
+  { id: "professor", name: "The Professor", description: "Absent-minded and brilliant, finding everything fascinating.", reward: "professor" },
+  { id: "stoic", name: "The Stoic", description: "Calm, wry and steady, with a maxim for every task.", reward: "stoic" },
+  { id: "herald", name: "The Herald", description: "Proclaims your every deed to the realm. Hear ye, hear ye!", reward: "herald" },
 ];
 
 /** A saved personality is kept, but one that takes a reward needs it earned. */

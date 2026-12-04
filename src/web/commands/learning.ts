@@ -340,7 +340,7 @@ export const learning: Handlers = {
     for (const d of drafts) {
       const id = newId();
       ids.push(id);
-      edits.push({ table: "learning_units", id, fields: { id, source_id: sourceId, title: title(d.title), level: Math.max(0, Math.min(6, Math.round(Number(d.level) || 0))), minutes: positive(d.minutes), page: positive(d.page), done_on: null, review_stage: 0, review_on: null, notes: "", position: ++position, created_at: at, deleted_at: null } });
+      edits.push({ table: "learning_units", id, fields: { id, source_id: sourceId, title: title(d.title), level: Math.max(0, Math.min(6, Math.round(Number(d.level) || 0))), minutes: positive(d.minutes), page: positive(d.page), done_on: null, review_stage: 0, review_on: null, learnt_on: null, notes: "", position: ++position, created_at: at, deleted_at: null } });
     }
     return then(edits, (after) => ids.map((id) => unitView(after.unit(id))), { sourceId, today });
   },
@@ -364,7 +364,10 @@ export const learning: Handlers = {
     else if (action === "reviewed") next = stage >= 1 && stage <= 2 ? [stage + 1, shiftDay(today, REVIEW_DAYS[stage])] : [0, null];
     else if (action === "clear") next = [0, null];
     else return fail("Unknown review action.");
-    return then([{ table: u.table, id, fields: { review_stage: next[0], review_on: next[1] } }], (after) => unitView(after.unit(id)));
+    // The first time through the last review is when it was learnt (Long Memory).
+    const fields: SyncRecord["data"] = { review_stage: next[0], review_on: next[1] };
+    if (action === "reviewed" && stage === 3 && !u.data.learnt_on) fields.learnt_on = today;
+    return then([{ table: u.table, id, fields }], (after) => unitView(after.unit(id)));
   },
 
   async learning_add_session({ fields: f }) {

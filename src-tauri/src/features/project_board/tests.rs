@@ -478,3 +478,47 @@ async fn board_actions_are_instant_on_local_storage() {
     drop(db);
     let _ = std::fs::remove_dir_all(folder);
 }
+
+#[tokio::test]
+async fn achievements_count_your_own_cards_and_whole_projects_shipped() {
+    let db = setup().await;
+    let total = |days: &crate::playground::DayCounts| days.values().sum::<i64>();
+    let (project, [_, todo, _, done]) = project_with_columns(&db, "Launch").await;
+    let label = create_label(&db, &project, "Web", "blue").await.unwrap();
+    let today = Local::now().date_naive();
+
+    // Five cards, all finished: one labelled, one high priority and due tomorrow, one broken down.
+    let mut cards = Vec::new();
+    for title in ["Plan", "Design", "Build", "Test", "Ship"] {
+        cards.push(create_task(&db, &todo, title).await.unwrap().task.id);
+    }
+    set_task_labels(&db, &cards[0], vec![label.id.clone()]).await.unwrap();
+    update_task(&db, &cards[1], TaskFields { priority: 3, due_date: today.checked_add_days(Days::new(1)), ..fields("Design") }).await.unwrap();
+    update_task(&db, &cards[2], TaskFields { due_date: today.checked_sub_days(Days::new(2)), ..fields("Build") }).await.unwrap();
+    let a = add_checklist_item(&db, &cards[3], "Unit").await.unwrap();
+    let b = add_checklist_item(&db, &cards[3], "End to end").await.unwrap();
+    update_checklist_item(&db, &a.id, "Unit", true).await.unwrap();
+    let sub = create_subtask(&db, &cards[4], "Write notes").await.unwrap().task.id;
+    save_template(&db, &cards[0], "Plan a launch").await.unwrap();
+
+    for id in &cards[..4] {
+        move_task(&db, id, &done, None).await.unwrap();
+    }
+    let days: std::collections::HashMap<_, _> = super::analytics::achievement_days(&db).await.unwrap().into_iter().collect();
+    assert_eq!(total(&days["project_board.templates"]), 1);
+    assert_eq!(total(&days["project_board.ticked"]), 1);
+    assert_eq!(total(&days["project_board.labelled"]), 1);
+    assert_eq!(total(&days["project_board.high"]), 1);
+    assert_eq!(total(&days["project_board.on_time"]), 1, "the late one doesn't count");
+    assert_eq!(total(&days["project_board.broken_down"]), 0, "its checklist isn't finished");
+    assert_eq!(total(&days["project_board.shipped"]), 0, "two cards to go");
+
+    // Finish the rest: the checklist, the sub-task and its parent.
+    update_checklist_item(&db, &b.id, "End to end", true).await.unwrap();
+    move_task(&db, &sub, &done, None).await.unwrap();
+    move_task(&db, &cards[4], &done, None).await.unwrap();
+    let days: std::collections::HashMap<_, _> = super::analytics::achievement_days(&db).await.unwrap().into_iter().collect();
+    assert_eq!(total(&days["project_board.ticked"]), 2);
+    assert_eq!(total(&days["project_board.broken_down"]), 2, "the parent with its sub-task, and the checklist card now its list is all ticked");
+    assert_eq!(total(&days["project_board.shipped"]), 1, "every card done");
+}

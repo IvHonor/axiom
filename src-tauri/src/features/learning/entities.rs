@@ -103,6 +103,8 @@ pub mod unit {
         pub review_stage: i16,
         /// When it's next due for review.
         pub review_on: Option<Date>,
+        /// When it came through its last review: learnt.
+        pub learnt_on: Option<Date>,
         #[sea_orm(column_type = "Text")]
         pub notes: String,
         /// Order within the source.

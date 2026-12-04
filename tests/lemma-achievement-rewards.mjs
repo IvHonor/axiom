@@ -106,7 +106,7 @@ try {
     const { setLocalSetting } = await import("/src/lib/settings.ts");
     setLocalSetting("axiom.achievements.rewards", ["fedora"]);
   });
-  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem("axiom.achievements.rewards")).sort()), ["bandana", "fedora", "round-glasses", "tie"], "An older synced profile preserves every reward earned here");
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem("axiom.achievements.rewards")).sort()), ["bandana", "fedora", "heart-shades", "tie"], "An older synced profile preserves every reward earned here");
   // Unlocks survive removed activity, a broken streak, and a full reload.
   await page.goto(`${base}?active=0`);
   await unlocked("Tie"); await unlocked("Fedora");

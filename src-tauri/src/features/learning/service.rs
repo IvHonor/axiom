@@ -435,6 +435,7 @@ pub async fn add_units(db: &DatabaseConnection, source_id: &str, drafts: Vec<Dra
                 done_on: Set(None),
                 review_stage: Set(0),
                 review_on: Set(None),
+                learnt_on: Set(None),
                 notes: Set(String::new()),
                 position: Set(position),
                 created_at: Set(now),
@@ -493,9 +494,12 @@ pub async fn review(db: &DatabaseConnection, id: &str, action: &str, today: Date
         "clear" => (0, None),
         _ => return Err(Error::Invalid("Unknown review action.".into())),
     };
+    // The first time through the last review is when it was learnt.
+    let learnt_on = if action == "reviewed" && u.review_stage == 3 { u.learnt_on.or(Some(today)) } else { u.learnt_on };
     let mut active: unit::ActiveModel = u.into();
     active.review_stage = Set(stage);
     active.review_on = Set(on);
+    active.learnt_on = Set(learnt_on);
     Ok(active.update(db).await?)
 }
 

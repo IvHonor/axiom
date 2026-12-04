@@ -77,3 +77,55 @@ pub async fn report(db: &DatabaseConnection, period: Period) -> Result<Birthdays
         occasions,
     })
 }
+
+/// For achievements alone (`crate::playground`), on this computer only (Birthdays is
+/// encrypted): people added, people with something noted about them, early reminders,
+/// the kinds of people remembered (the first day each relation appeared), the months with
+/// a birthday in them (the first day each month was covered), and every birthday or
+/// anniversary that came round while its person was saved, on the day it came.
+pub async fn achievement_days(db: &DatabaseConnection, today: Date) -> Result<Vec<(&'static str, crate::playground::DayCounts)>> {
+    use crate::features::period::local_day;
+    use crate::playground::DayCounts;
+    use std::collections::HashMap;
+    let everyone = people().all(db).await?;
+    let (mut added, mut noted, mut reminded, mut remembered) = (DayCounts::new(), DayCounts::new(), DayCounts::new(), DayCounts::new());
+    let mut relations: HashMap<&str, Date> = HashMap::new();
+    let mut months: HashMap<i16, Date> = HashMap::new();
+    let earliest = |slot: &mut Date, day: Date| if day < *slot { *slot = day };
+    for p in &everyone {
+        let made = local_day(p.created_at);
+        *added.entry(made).or_default() += 1;
+        if !p.notes.trim().is_empty() {
+            *noted.entry(local_day(p.updated_at)).or_default() += 1;
+        }
+        if p.remind_days > 0 {
+            *reminded.entry(local_day(p.updated_at)).or_default() += 1;
+        }
+        earliest(relations.entry(p.relation.as_str()).or_insert(made), made);
+        if p.occasion == "birthday" {
+            earliest(months.entry(p.month).or_insert(made), made);
+        }
+        // Each time their day came round after they were added, up to today.
+        for year in made.year()..=today.year() {
+            let on = in_year(p.month, p.day, year);
+            if on > made && on <= today {
+                *remembered.entry(on).or_default() += 1;
+            }
+        }
+    }
+    let firsts = |days: Vec<Date>| {
+        let mut out = DayCounts::new();
+        for day in days {
+            *out.entry(day).or_default() += 1;
+        }
+        out
+    };
+    Ok(vec![
+        ("birthdays.people", added),
+        ("birthdays.noted", noted),
+        ("birthdays.reminders", reminded),
+        ("birthdays.relations", firsts(relations.into_values().collect())),
+        ("birthdays.months", firsts(months.into_values().collect())),
+        ("birthdays.remembered", remembered),
+    ])
+}

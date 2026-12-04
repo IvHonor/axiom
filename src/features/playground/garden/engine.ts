@@ -106,7 +106,7 @@ export const PLANT_KINDS = 3;
 const clamp = (v: number, [lo, hi]: readonly [number, number]) => Math.min(hi, Math.max(lo, v));
 
 /** Walking speed (lawn widths a second) by personality. */
-const SPEED: Record<string, number> = { standard: 0.11, cheerful: 0.14, calm: 0.07, direct: 0.15, witty: 0.11, coach: 0.16, automaton: 0.1, muse: 0.08, jekyll: 0.1 };
+const SPEED: Record<string, number> = { standard: 0.11, cheerful: 0.14, calm: 0.07, direct: 0.15, witty: 0.11, coach: 0.16, automaton: 0.1, muse: 0.08, jekyll: 0.1, astrologer: 0.08, herald: 0.13, stoic: 0.09, professor: 0.1, mastermind: 0.12, sphinx: 0.07 };
 
 /** How likely each thing is next, by personality. */
 const LIKES: Record<string, Partial<Record<Activity, number>>> = {
@@ -119,6 +119,12 @@ const LIKES: Record<string, Partial<Record<Activity, number>>> = {
   automaton: { idle: 4, walk: 5, visit: 1 },
   muse: { idle: 4, walk: 2, visit: 3, sit: 4 },
   jekyll: { idle: 3, walk: 3, visit: 4, sit: 2 },
+  astrologer: { idle: 4, walk: 2, visit: 3, sit: 3 },
+  herald: { idle: 2, walk: 4, visit: 5, dance: 1 },
+  stoic: { idle: 4, walk: 3, visit: 2, sit: 4 },
+  professor: { idle: 3, walk: 3, visit: 4, sit: 2 },
+  mastermind: { idle: 3, walk: 4, visit: 3, sit: 2 },
+  sphinx: { idle: 4, walk: 2, visit: 2, sit: 5 },
 };
 
 export class Garden {

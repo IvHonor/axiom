@@ -956,11 +956,11 @@ fn labels() -> Select<label::Entity> {
     label::Entity::find().filter(label::Column::DeletedAt.is_null())
 }
 
-fn links() -> Select<task_label::Entity> {
+pub(super) fn links() -> Select<task_label::Entity> {
     task_label::Entity::find().filter(task_label::Column::DeletedAt.is_null())
 }
 
-fn items() -> Select<checklist_item::Entity> {
+pub(super) fn items() -> Select<checklist_item::Entity> {
     checklist_item::Entity::find().filter(checklist_item::Column::DeletedAt.is_null())
 }
 
@@ -968,7 +968,7 @@ fn events() -> Select<task_event::Entity> {
     task_event::Entity::find().filter(task_event::Column::DeletedAt.is_null())
 }
 
-fn templates() -> Select<template::Entity> {
+pub(super) fn templates() -> Select<template::Entity> {
     template::Entity::find().filter(template::Column::DeletedAt.is_null())
 }
 

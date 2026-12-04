@@ -41,6 +41,13 @@ pub async fn playground_days(db: State<'_, Db>) -> Result<HashMap<&'static str, 
     out.extend(features::daily_plan::analytics::achievement_days(&db).await?);
     out.extend(features::journal::analytics::achievement_days(&db).await?);
     out.extend(features::reading::analytics::achievement_days(&db).await?);
+    out.extend(features::learning::analytics::achievement_days(&db).await?);
+    out.extend(features::goals::analytics::achievement_days(&db).await?);
+    out.extend(features::project_board::analytics::achievement_days(&db).await?);
+    out.extend(features::uni::analytics::achievement_days(&db, chrono::Local::now().date_naive()).await?);
+    out.extend(features::finance::analytics::achievement_days(&db, chrono::Local::now().date_naive()).await?);
+    out.extend(features::notes::analytics::achievement_days(&db).await?);
+    out.extend(features::birthdays::analytics::achievement_days(&db, chrono::Local::now().date_naive()).await?);
     Ok(out)
 }
 

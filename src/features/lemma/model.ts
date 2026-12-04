@@ -7,6 +7,13 @@ import { inkGlobe, lastWord, ribbonBookmark, scribesCap } from "./inkwell";
 import { EVERYDAY_FACEWEAR, EVERYDAY_HEADWEAR, EVERYDAY_NECKWEAR, type EverydayFacewear, type EverydayHeadwear, type EverydayNeckwear } from "./look";
 import { everydayFacewear, everydayHat, everydayNeckwear, FACEWEAR_COLOURS, HEADWEAR_COLOURS, NECKWEAR_COLOURS } from "./everydayWear";
 import { countsCollar, deerstalker, dragonHelm, griffinGoggles, gygesRing, odysseyVoyage, threeRealmsMask, trueCompass, tweedMaterial, type Ticker } from "./greatLibrary";
+import { galacticCrown, eclipseShades, eventHorizon, galaxyInterior, planetaryHalo, stardustLenses, zodiacCollar } from "./cosmos";
+import { centurionHelm, eagleStandard, generalsCloak, gladiatorMask, laurelWreath, phalerae, thunderboltInterior } from "./rome";
+import { curieVials, dnaInterior, chemistsCap, labGoggles, mortarboard, newtonsApple, teslaCollar } from "./science";
+import { cashBandolier, cashStorm, goldBars, heistMask, jumpsuitHood, lootBag, nightVisionRig } from "./heist";
+import { anubisMask, crookFlail, eyeOfHorus, nemes, sandGlobe, sarcophagus, scarabCrown } from "./egypt";
+import { balloonGarland, birthdayCake, discoBall, partyGlasses, partyHat } from "./party";
+import { cloudInterior, ariadneThread, boarHelm, greenGirdle, herculesClub, jamshidCrown, gorgonMask } from "./heroes";
 
 /** All of Lemma's shapes and accessories are local geometry: no remote models. */
 export function buildCompanion(chosen: Look, glow: THREE.Color, shell: THREE.Color, admin = false, firstLight = false) {
@@ -18,14 +25,14 @@ export function buildCompanion(chosen: Look, glow: THREE.Color, shell: THREE.Col
   root.add(idleBody);
   idleBody.add(body);
   const finish = look.finish;
-  // Living Ink and the Voyage are both clear glass with a world inside.
-  const skeleton = finish === "skeleton", inked = finish === "living-ink" || finish === "voyage";
+  // Living Ink, the Voyage, the Spiral Galaxy and the Somersault Cloud are all clear glass with a world inside.
+  const skeleton = finish === "skeleton", inked = finish === "living-ink" || finish === "voyage" || finish === "galaxy" || finish === "somersault-cloud" || finish === "thunderbolt" || finish === "dna-helix" || finish === "cash-storm" || finish === "desert-sands" || finish === "disco-ball";
   /** Clockwork parts the scene keeps turning. */
   const spinners: Spinner[] = [];
   /** Everything else that keeps moving by itself. */
   const tickers: Ticker[] = [];
   const casing = new THREE.MeshPhysicalMaterial({
-    color: inked ? new THREE.Color("#dcecff") : shell.clone().lerp(glow, finish === "hologram" ? 0.22 : skeleton ? 0.14 : 0.06),
+    color: inked ? new THREE.Color(finish === "galaxy" ? "#e6deff" : "#dcecff") : shell.clone().lerp(glow, finish === "hologram" ? 0.22 : skeleton ? 0.14 : 0.06),
     metalness: finish === "metal" ? 0.92 : finish === "glass" || finish === "matte" || skeleton || inked ? 0 : 0.48,
     roughness: finish === "matte" ? 0.96 : finish === "glass" ? 0.5 : finish === "metal" ? 0.16 : skeleton ? 0.08 : inked ? 0.05 : 0.3,
     // The Long Hour fades the shell away, so it has to be able to.
@@ -94,11 +101,23 @@ export function buildCompanion(chosen: Look, glow: THREE.Color, shell: THREE.Col
     spinners.push(...works.spinners);
     shellObjects.push(works.group);
   }
-  const globe = finish === "living-ink" ? inkGlobe(body, geometry, look.shape) : null;
+  const globe = finish === "living-ink" ? inkGlobe(body, geometry, look.shape) : finish === "desert-sands" ? sandGlobe(body, geometry, look.shape) : null;
   const voyage = finish === "voyage" ? odysseyVoyage(body, geometry, look.shape) : null;
   if (voyage) tickers.push(voyage.tick);
+  const spiral = finish === "galaxy" ? galaxyInterior(body, geometry, look.shape) : null;
+  if (spiral) tickers.push(spiral.tick);
+  const cloud = finish === "somersault-cloud" ? cloudInterior(body, geometry, look.shape) : null;
+  if (cloud) tickers.push(cloud.tick);
+  const dome = finish === "thunderbolt" ? thunderboltInterior(body, geometry) : null;
+  if (dome) tickers.push(dome.tick);
+  const helix = finish === "dna-helix" ? dnaInterior(body, geometry, look.shape) : null;
+  if (helix) tickers.push(helix.tick);
+  const storm = finish === "cash-storm" ? cashStorm(body, geometry) : null;
+  if (storm) tickers.push(storm.tick);
+  const party = finish === "disco-ball" ? discoBall(body, geometry, faceY + 0.34) : null;
+  if (party) tickers.push(party.tick);
   /** What fills a clear shell, which some animations have to clear away. */
-  const interior: THREE.Object3D | null = globe?.mesh ?? voyage?.group ?? null;
+  const interior: THREE.Object3D | null = globe?.mesh ?? voyage?.group ?? spiral?.group ?? cloud?.group ?? dome?.group ?? helix?.group ?? storm?.group ?? party?.group ?? null;
   if (interior) shellObjects.push(interior);
 
   // A transparent skin gives each solid body a luminous rim and fine scan lines.
@@ -170,17 +189,40 @@ export function buildCompanion(chosen: Look, glow: THREE.Color, shell: THREE.Col
     : look.accessory === "gearwright-hat" ? new THREE.MeshStandardMaterial({ color: "#26252b", roughness: 0.72, emissiveIntensity: 0 })
     : look.accessory === "scribe-cap" ? new THREE.MeshStandardMaterial({ color: "#3b2a58", roughness: 0.92, emissiveIntensity: 0 })
     : look.accessory === "deerstalker" ? tweedMaterial()
-    : look.accessory === "dragon-helm" ? new THREE.MeshStandardMaterial({ color: "#dfb04a", emissive: "#6e4810", emissiveIntensity: 0.3, metalness: 0.5, roughness: 0.46 }) : trim;
+    : look.accessory === "dragon-helm" ? new THREE.MeshStandardMaterial({ color: "#dfb04a", emissive: "#6e4810", emissiveIntensity: 0.3, metalness: 0.5, roughness: 0.46 })
+    : look.accessory === "planetary-halo" ? new THREE.MeshStandardMaterial({ color: "#7d97d8", emissive: "#5d7fd0", emissiveIntensity: 0.45, roughness: 0.5 })
+    : look.accessory === "galactic-crown" ? new THREE.MeshStandardMaterial({ color: "#3a3f9a", emissive: "#1d1660", emissiveIntensity: 0.55, metalness: 0.75, roughness: 0.22 })
+    : look.accessory === "jamshid-crown" ? new THREE.MeshStandardMaterial({ color: "#e0b04a", emissive: "#7a5418", emissiveIntensity: 0.3, metalness: 0.62, roughness: 0.28 })
+    : look.accessory === "laurel-wreath" ? new THREE.MeshStandardMaterial({ color: "#e6bd52", emissive: "#7a5418", emissiveIntensity: 0.35, metalness: 0.6, roughness: 0.3 })
+    : look.accessory === "centurion-helm" ? new THREE.MeshStandardMaterial({ color: "#c9ced4", emissive: "#2a2e33", emissiveIntensity: 0.3, metalness: 0.55, roughness: 0.25 })
+    : look.accessory === "mortarboard" ? new THREE.MeshStandardMaterial({ color: "#1d1d24", emissive: "#0a0a10", emissiveIntensity: 0.2, roughness: 0.75 })
+    : look.accessory === "chemists-cap" ? new THREE.MeshStandardMaterial({ color: "#7a4a2a", emissive: "#1e0e06", emissiveIntensity: 0.25, metalness: 0.4, roughness: 0.45 })
+    : look.accessory === "night-vision" ? new THREE.MeshStandardMaterial({ color: "#3a4034", emissive: "#0e100c", emissiveIntensity: 0.25, metalness: 0.35, roughness: 0.55 })
+    : look.accessory === "nemes" ? new THREE.MeshStandardMaterial({ color: "#e3b64a", emissive: "#6a4410", emissiveIntensity: 0.35, metalness: 0.55, roughness: 0.32 })
+    : look.accessory === "scarab-crown" ? new THREE.MeshStandardMaterial({ color: "#e8bb4c", emissive: "#7a5214", emissiveIntensity: 0.4, metalness: 0.65, roughness: 0.25 })
+    : look.accessory === "party-hat" ? new THREE.MeshStandardMaterial({ color: "#ff4f6d", emissive: "#3a0814", emissiveIntensity: 0.25, roughness: 0.55 })
+    : look.accessory === "gold-bars" ? new THREE.MeshStandardMaterial({ color: "#f5c94e", emissive: "#a8741c", emissiveIntensity: 0.5, metalness: 0.35, roughness: 0.25, flatShading: true })
+    : look.accessory === "boar-helm" ? new THREE.MeshStandardMaterial({ color: "#4c4f55", emissive: "#121316", emissiveIntensity: 0.12, metalness: 0.45, roughness: 0.68 }) : trim;
   hat.position.y = hatY;
-  if (look.shape === "pyramid" && (everydayHead || ["cap", "beanie", "crown", "fedora", "gearwright-hat", "scribe-cap", "deerstalker", "dragon-helm"].includes(look.accessory))) {
+  if (look.shape === "pyramid" && (everydayHead || ["cap", "beanie", "crown", "fedora", "gearwright-hat", "scribe-cap", "deerstalker", "dragon-helm", "galactic-crown", "jamshid-crown", "boar-helm", "laurel-wreath", "centurion-helm", "mortarboard", "chemists-cap", "night-vision", "gold-bars", "scarab-crown", "party-hat"].includes(look.accessory))) {
     hat.position.y = 0.72;
     hat.scale.setScalar(0.65);
+  }
+  // A crown is a ring: on the pyramid it sits round the body above the face, wide enough to clear the corners, not
+  // perched on the point; on the drop, a little higher and smaller, clear of the face where the drop narrows.
+  if (look.shape === "pyramid" && look.accessory === "scarab-crown") {
+    hat.position.y = 0.3;
+    hat.scale.setScalar(0.78);
+  }
+  if (look.shape === "drop" && look.accessory === "scarab-crown") {
+    hat.position.y = hatY + 0.12;
+    hat.scale.setScalar(0.82);
   }
   body.add(hat);
   if (everydayHead) everydayHat(everydayHead, hat, hatTrim, look.shape);
   switch (look.accessory) {
     case "gearwright-hat":
-      spinners.push(...gearwrightHat(hat, hatTrim));
+      { const top = gearwrightHat(hat, hatTrim); spinners.push(...top.spinners); tickers.push(top.tick); }
       break;
     case "scribe-cap":
       scribesCap(hat, hatTrim);
@@ -190,6 +232,48 @@ export function buildCompanion(chosen: Look, glow: THREE.Color, shell: THREE.Col
       break;
     case "dragon-helm":
       tickers.push(...dragonHelm(hat, hatTrim));
+      break;
+    case "planetary-halo":
+      tickers.push(...planetaryHalo(hat, hatTrim));
+      break;
+    case "galactic-crown":
+      tickers.push(...galacticCrown(hat, hatTrim, look.shape));
+      break;
+    case "jamshid-crown":
+      tickers.push(...jamshidCrown(hat, hatTrim));
+      break;
+    case "laurel-wreath":
+      tickers.push(...laurelWreath(hat, hatTrim));
+      break;
+    case "centurion-helm":
+      tickers.push(...centurionHelm(hat, hatTrim, look.shape));
+      break;
+    case "mortarboard":
+      tickers.push(...mortarboard(hat, hatTrim));
+      break;
+    case "chemists-cap":
+      tickers.push(...chemistsCap(hat, hatTrim));
+      break;
+    case "night-vision": {
+      // Where Lemma's eyes are, in the hat's own space, for the goggles to flip down over.
+      const eyes = new THREE.Vector3(0, faceY + 0.035, faceZ + 0.3).sub(hat.position).divideScalar(hat.scale.x);
+      tickers.push(...nightVisionRig(hat, hatTrim, eyes));
+      break;
+    }
+    case "nemes":
+      tickers.push(...nemes(hat, hatTrim, look.shape, geometry, faceY));
+      break;
+    case "scarab-crown":
+      tickers.push(...scarabCrown(hat, hatTrim));
+      break;
+    case "party-hat":
+      tickers.push(...partyHat(hat, hatTrim));
+      break;
+    case "gold-bars":
+      tickers.push(...goldBars(hat, hatTrim));
+      break;
+    case "boar-helm":
+      tickers.push(...boarHelm(hat, hatTrim, look.shape));
       break;
     case "fedora": {
       const brim = mesh(hat, new THREE.LatheGeometry([
@@ -257,11 +341,8 @@ export function buildCompanion(chosen: Look, glow: THREE.Color, shell: THREE.Col
       mesh(hat, coronet, gold);
       const rim = ring(hat, radius, 0.035, gold);
       rim.rotation.x = Math.PI / 2;
-      const jewelMaterial = new THREE.MeshStandardMaterial({ color: look.jewelColor === "theme" ? glow : /^#[\da-f]{6}$/i.test(look.jewelColor) ? look.jewelColor : "#c52e58", metalness: 0.25, roughness: 0.2 });
-      colourUpdates.push((next, glow) => {
-        if (next.jewelColor === "theme") jewelMaterial.color.copy(glow);
-        else jewelMaterial.color.set(/^#[\da-f]{6}$/i.test(next.jewelColor) ? next.jewelColor : "#c52e58");
-      });
+      // The crown takes one colour, the headwear colour; its jewels are always ruby. (`jewelColor` is still read and synced, for older looks, but no longer used.)
+      const jewelMaterial = new THREE.MeshStandardMaterial({ color: "#c52e58", metalness: 0.25, roughness: 0.2 });
       for (let i = 0; i < 6; i++) {
         const angle = i * Math.PI / 3;
         const jewel = mesh(hat, new THREE.OctahedronGeometry(0.065), jewelMaterial, Math.sin(angle) * 0.55, 0.10, Math.cos(angle) * 0.55);
@@ -295,7 +376,7 @@ export function buildCompanion(chosen: Look, glow: THREE.Color, shell: THREE.Col
   }
 
   if (look.shape === "prism") {
-    if (everydayHead || look.accessory === "cap" || look.accessory === "beanie" || look.accessory === "fedora" || look.accessory === "gearwright-hat" || look.accessory === "scribe-cap" || look.accessory === "deerstalker" || look.accessory === "dragon-helm") { hat.scale.x = 1.15; hat.position.y = 0.82; }
+    if (everydayHead || look.accessory === "cap" || look.accessory === "beanie" || look.accessory === "fedora" || look.accessory === "gearwright-hat" || look.accessory === "scribe-cap" || look.accessory === "deerstalker" || look.accessory === "dragon-helm" || look.accessory === "boar-helm" || look.accessory === "centurion-helm") { hat.scale.x = 1.15; hat.position.y = 0.82; }
   }
 
   const neckwear = new THREE.Group();
@@ -315,10 +396,32 @@ export function buildCompanion(chosen: Look, glow: THREE.Color, shell: THREE.Col
     : look.neckwear === "tie" ? new THREE.MeshStandardMaterial({ color: "#7a2e3a", roughness: 0.95, emissiveIntensity: 0 })
     : look.neckwear === "cog-bolo" ? new THREE.MeshStandardMaterial({ color: "#a67c4b", roughness: 0.8, emissiveIntensity: 0 })
     : look.neckwear === "ribbon-bookmark" ? new THREE.MeshStandardMaterial({ color: "#a3234a", roughness: 0.45, emissiveIntensity: 0, side: THREE.DoubleSide })
-    : look.neckwear === "counts-collar" ? new THREE.MeshStandardMaterial({ color: "#121117", roughness: 0.5, emissiveIntensity: 0, side: THREE.DoubleSide }) : trim;
+    : look.neckwear === "counts-collar" ? new THREE.MeshStandardMaterial({ color: "#121117", roughness: 0.5, emissiveIntensity: 0, side: THREE.DoubleSide })
+    : look.neckwear === "zodiac-collar" ? new THREE.MeshStandardMaterial({ color: "#1a2452", emissive: "#0b1236", emissiveIntensity: 0.5, metalness: 0.25, roughness: 0.3, side: THREE.DoubleSide })
+    : look.neckwear === "ariadne-thread" ? new THREE.MeshStandardMaterial({ color: "#f0bb4e", emissive: "#ff9426", emissiveIntensity: 0.65, metalness: 0.45, roughness: 0.35 })
+    : look.neckwear === "phalerae" ? new THREE.MeshStandardMaterial({ color: "#6b4226", emissive: "#1e1008", emissiveIntensity: 0.3, roughness: 0.75 })
+    : look.neckwear === "general-cloak" ? new THREE.MeshStandardMaterial({ color: "#a3161f", emissive: "#2a0406", emissiveIntensity: 0.3, roughness: 0.85, side: THREE.DoubleSide })
+    : look.neckwear === "tesla-collar" ? new THREE.MeshStandardMaterial({ color: "#c47a42", emissive: "#4a2410", emissiveIntensity: 0.3, metalness: 0.6, roughness: 0.3 })
+    : look.neckwear === "curie-vials" ? new THREE.MeshStandardMaterial({ color: "#d9dde3", emissive: "#2a2e33", emissiveIntensity: 0.25, metalness: 0.6, roughness: 0.3 })
+    : look.neckwear === "balloon-garland" ? new THREE.MeshStandardMaterial({ color: "#f2c45a", emissive: "#5a4010", emissiveIntensity: 0.3, metalness: 0.4, roughness: 0.35 })
+    : look.neckwear === "crook-flail" ? new THREE.MeshStandardMaterial({ color: "#e3b64a", emissive: "#6a4410", emissiveIntensity: 0.35, metalness: 0.55, roughness: 0.3, side: THREE.DoubleSide })
+    : look.neckwear === "jumpsuit-hood" ? new THREE.MeshStandardMaterial({ color: "#c8202a", emissive: "#3a0608", emissiveIntensity: 0.25, roughness: 0.88, side: THREE.DoubleSide })
+    : look.neckwear === "cash-bandolier" ? new THREE.MeshStandardMaterial({ color: "#8a5530", emissive: "#1e0f06", emissiveIntensity: 0.25, roughness: 0.7, side: THREE.DoubleSide })
+    : look.neckwear === "green-girdle" ? new THREE.MeshStandardMaterial({ color: "#2f7a45", emissive: "#0c2a16", emissiveIntensity: 0.3, roughness: 0.42, side: THREE.DoubleSide }) : trim;
   if (everydayNeck) everydayNeckwear(everydayNeck, neckwear, neckTrim, look.shape);
   if (look.neckwear === "counts-collar") countsCollar(neckwear, neckTrim, look.shape);
-  if (look.neckwear === "cog-bolo") spinners.push(...cogBolo(neckwear, neckTrim));
+  if (look.neckwear === "zodiac-collar") tickers.push(...zodiacCollar(neckwear, neckTrim, look.shape));
+  if (look.neckwear === "ariadne-thread") tickers.push(...ariadneThread(neckwear, neckTrim, look.shape, geometry));
+  if (look.neckwear === "phalerae") tickers.push(...phalerae(neckwear, neckTrim, look.shape, geometry));
+  if (look.neckwear === "general-cloak") tickers.push(...generalsCloak(neckwear, neckTrim, look.shape, geometry));
+  if (look.neckwear === "tesla-collar") tickers.push(...teslaCollar(neckwear, neckTrim, look.shape, geometry));
+  if (look.neckwear === "curie-vials") tickers.push(...curieVials(neckwear, neckTrim, look.shape, geometry));
+  if (look.neckwear === "balloon-garland") tickers.push(...balloonGarland(neckwear, neckTrim, look.shape, geometry));
+  if (look.neckwear === "crook-flail") tickers.push(...crookFlail(neckwear, neckTrim, look.shape, geometry));
+  if (look.neckwear === "jumpsuit-hood") tickers.push(...jumpsuitHood(neckwear, neckTrim, look.shape, geometry));
+  if (look.neckwear === "cash-bandolier") tickers.push(...cashBandolier(neckwear, neckTrim, look.shape, geometry));
+  if (look.neckwear === "green-girdle") tickers.push(...greenGirdle(neckwear, neckTrim, look.shape, geometry));
+  if (look.neckwear === "cog-bolo") { const bolo = cogBolo(neckwear, neckTrim, look.shape, geometry); spinners.push(...bolo.spinners); tickers.push(bolo.tick); }
   if (look.neckwear === "ribbon-bookmark") ribbonBookmark(neckwear, neckTrim);
   if (look.neckwear === "tie") {
     // On the pyramid it lies along the sloping front and ends at the base, instead of hanging past it.
@@ -339,6 +442,10 @@ export function buildCompanion(chosen: Look, glow: THREE.Color, shell: THREE.Col
   const facewear = new THREE.Group();
   facewear.position.z = 0.17;
   face.add(facewear);
+  /** The eclipse viewers' printed card, which takes the facewear colour as a tint. */
+  let facewearCard: THREE.MeshStandardMaterial | null = null;
+  /** Any more facewear materials that take its colour. */
+  const facewearExtras: THREE.MeshStandardMaterial[] = [];
   const tintedLens = everydayFace ? everydayFacewear(everydayFace, facewear, trim, glow) : null;
   if (look.facewear === "sunglasses") {
     const outline = (inset: number) => {
@@ -364,11 +471,43 @@ export function buildCompanion(chosen: Look, glow: THREE.Color, shell: THREE.Col
     }
     mesh(facewear, box(0.12, 0.045, 0.04, 0.014), trim, 0, 0.12, 0.015);
   } else if (look.facewear === "loupe") {
-    spinners.push(...watchmakersLoupe(facewear, trim));
+    { const loupe = watchmakersLoupe(facewear, trim); spinners.push(...loupe.spinners); tickers.push(loupe.tick); }
   } else if (look.facewear === "griffin-goggles") {
     tickers.push(...griffinGoggles(facewear, trim));
   } else if (look.facewear === "three-realms") {
-    tickers.push(...threeRealmsMask(facewear));
+    const mask = threeRealmsMask(facewear);
+    tickers.push(...mask.tickers);
+    facewearCard = mask.ivory;
+  } else if (look.facewear === "stardust-lenses") {
+    tickers.push(...stardustLenses(facewear, trim));
+  } else if (look.facewear === "gladiator-mask") {
+    const mask = gladiatorMask(facewear);
+    tickers.push(...mask.tickers);
+    facewearCard = mask.steel;
+  } else if (look.facewear === "lab-goggles") {
+    tickers.push(...labGoggles(facewear, trim));
+  } else if (look.facewear === "party-glasses") {
+    tickers.push(...partyGlasses(facewear, trim));
+  } else if (look.facewear === "eye-of-horus") {
+    tickers.push(...eyeOfHorus(facewear, trim));
+  } else if (look.facewear === "anubis-mask") {
+    const mask = anubisMask(facewear);
+    tickers.push(...mask.tickers);
+    facewearCard = mask.skin;
+    facewearExtras.push(mask.plate);
+  } else if (look.facewear === "heist-mask") {
+    const mask = heistMask(facewear);
+    tickers.push(...mask.tickers);
+    facewearCard = mask.porcelain;
+  } else if (look.facewear === "gorgon-mask") {
+    const mask = gorgonMask(facewear);
+    tickers.push(...mask.tickers);
+    facewearCard = mask.skin;
+    facewearExtras.push(mask.plate);
+  } else if (look.facewear === "eclipse-shades") {
+    const shades = eclipseShades(facewear);
+    tickers.push(...shades.tickers);
+    facewearCard = shades.card;
   } else if (look.facewear === "glasses") {
     for (const side of [-1, 1]) {
       const frame = ring(facewear, 0.15, 0.022, trim);
@@ -489,6 +628,16 @@ export function buildCompanion(chosen: Look, glow: THREE.Color, shell: THREE.Col
   if (ink) shellObjects.push(ink.flood);
   const gyges = look.holding === "gyges-ring" ? gygesRing(prop, body, geometry) : null;
   const compass = look.holding === "true-compass" ? trueCompass(prop, body, geometry, face, root) : null;
+  // Event Horizon's sky and black hole are the world's, not Lemma's: they stay put while it's pulled about.
+  const horizon = look.holding === "event-horizon" ? eventHorizon(prop, root) : null;
+  const club = look.holding === "hercules-club" ? herculesClub(prop, body, root) : null;
+  const eagle = look.holding === "eagle-standard" ? eagleStandard(prop, root, body, geometry, hat.position.y, hat.children.length ? new THREE.Box3().setFromObject(hat).max.y : null) : null;
+  if (eagle) tickers.push(eagle.flutter);
+  const newton = look.holding === "newtons-apple" ? newtonsApple(prop, root) : null;
+  const cake = look.holding === "birthday-cake" ? birthdayCake(prop, root, body, face, hatY) : null;
+  if (cake) tickers.push(cake.tick);
+  const tomb = look.holding === "sarcophagus" ? sarcophagus(prop, root, body, geometry, faceY + 0.04) : null;
+  const heist = look.holding === "loot-bag" ? lootBag(prop, root, face, look.facewear !== "heist-mask") : null;
   if (compass) { tickers.push(compass.tick); shellObjects.push(compass.veil); }
   const watch = look.holding === "long-hour" ? longHourWatch(prop, body, geometry, light, glow) : null;
   // The gears The Hour Stops reveals; a Skeleton shell already shows its own.
@@ -528,12 +677,12 @@ export function buildCompanion(chosen: Look, glow: THREE.Color, shell: THREE.Col
     update(look, glow);
     if (field) colourUpdates.push(update);
   }
-  itemTrim(hat, everydayHead ? HEADWEAR_COLOURS[everydayHead] : look.accessory === "fedora" ? "#35343a" : look.accessory === "gearwright-hat" ? "#26252b" : look.accessory === "scribe-cap" ? "#3b2a58" : look.accessory === "deerstalker" ? "#ffffff" : look.accessory === "dragon-helm" ? "#dfb04a" : "#466b85", "headwearColor", [hatTrim, ...(["crown", "halo"].includes(look.accessory) ? [gold] : []), ...(look.accessory === "headphones" ? [dark] : [])]);
-  itemTrim(neckwear, everydayNeck ? NECKWEAR_COLOURS[everydayNeck] : look.neckwear === "tie" ? "#7a2e3a" : look.neckwear === "cog-bolo" ? "#a67c4b" : look.neckwear === "ribbon-bookmark" ? "#a3234a" : look.neckwear === "counts-collar" ? "#121117" : "#b83f55", "neckwearColor", [neckTrim]);
+  itemTrim(hat, everydayHead ? HEADWEAR_COLOURS[everydayHead] : look.accessory === "fedora" ? "#35343a" : look.accessory === "gearwright-hat" ? "#26252b" : look.accessory === "scribe-cap" ? "#3b2a58" : look.accessory === "deerstalker" ? "#ffffff" : look.accessory === "dragon-helm" ? "#dfb04a" : look.accessory === "planetary-halo" ? "#7d97d8" : look.accessory === "galactic-crown" ? "#3a3f9a" : look.accessory === "jamshid-crown" ? "#e0b04a" : look.accessory === "laurel-wreath" ? "#e6bd52" : look.accessory === "centurion-helm" ? "#c9ced4" : look.accessory === "mortarboard" ? "#1d1d24" : look.accessory === "chemists-cap" ? "#7a4a2a" : look.accessory === "night-vision" ? "#3a4034" : look.accessory === "gold-bars" ? "#f0c45a" : look.accessory === "nemes" ? "#e3b64a" : look.accessory === "scarab-crown" ? "#e8bb4c" : look.accessory === "party-hat" ? "#ff4f6d" : look.accessory === "boar-helm" ? "#6d7178" : "#466b85", "headwearColor", [hatTrim, ...(["crown", "halo"].includes(look.accessory) ? [gold] : []), ...(look.accessory === "headphones" ? [dark] : [])]);
+  itemTrim(neckwear, everydayNeck ? NECKWEAR_COLOURS[everydayNeck] : look.neckwear === "tie" ? "#7a2e3a" : look.neckwear === "cog-bolo" ? "#a67c4b" : look.neckwear === "ribbon-bookmark" ? "#a3234a" : look.neckwear === "counts-collar" ? "#121117" : look.neckwear === "zodiac-collar" ? "#1a2452" : look.neckwear === "ariadne-thread" ? "#f2c45a" : look.neckwear === "phalerae" ? "#6b4226" : look.neckwear === "general-cloak" ? "#a3161f" : look.neckwear === "tesla-collar" ? "#c47a42" : look.neckwear === "curie-vials" ? "#d9dde3" : look.neckwear === "crook-flail" ? "#e3b64a" : look.neckwear === "balloon-garland" ? "#f2c45a" : look.neckwear === "jumpsuit-hood" ? "#c8202a" : look.neckwear === "cash-bandolier" ? "#8a5530" : look.neckwear === "green-girdle" ? "#2f7a45" : "#b83f55", "neckwearColor", [neckTrim]);
   if (hatTrim !== trim) hatTrim.dispose();
   if (neckTrim !== trim) neckTrim.dispose();
   if (tintedLens) colourUpdates.push((_, next) => tintedLens.color.copy(next));
-  itemTrim(facewear, everydayFace ? FACEWEAR_COLOURS[everydayFace] : look.facewear === "sunglasses" ? "#161b20" : look.facewear === "loupe" || look.facewear === "griffin-goggles" ? "#c79a4f" : "#d7e1e5", "facewearColor");
+  itemTrim(facewear, everydayFace ? FACEWEAR_COLOURS[everydayFace] : look.facewear === "sunglasses" ? "#161b20" : look.facewear === "loupe" || look.facewear === "griffin-goggles" ? "#c79a4f" : look.facewear === "stardust-lenses" ? "#c9cfe0" : look.facewear === "eclipse-shades" ? "#f4b13a" : look.facewear === "gladiator-mask" ? "#d4d9de" : look.facewear === "lab-goggles" ? "#c9874a" : look.facewear === "heist-mask" ? "#f4efe6" : look.facewear === "eye-of-horus" ? "#e3b64a" : look.facewear === "anubis-mask" ? "#16141b" : look.facewear === "party-glasses" ? "#ff4fa3" : look.facewear === "gorgon-mask" ? "#5a554a" : look.facewear === "three-realms" ? "#ecd9b9" : "#d7e1e5", "facewearColor", [trim, ...(facewearCard ? [facewearCard] : []), ...facewearExtras]);
   itemTrim(prop, "#3c78a6");
   const palm = mesh(held, new THREE.SphereGeometry(0.12, 16, 12), trim, -0.06, -0.23, 0.05);
   palm.scale.set(1.3, 0.6, 1);
@@ -580,7 +729,8 @@ export function buildCompanion(chosen: Look, glow: THREE.Color, shell: THREE.Col
     }
   });
   return { root, body, idleBody, idleLight, idleSpark, idleTrail, eyes, face, facewear, neckwear, mouth, mouths, hat, hatOrigin: hat.position.clone(), hatScale: hat.scale.clone(), held, heldOrigin: held.position.clone(), prop, palm, work, base, pulse, glowEffect, hologram, sprout, bookCover, page, steam, drop, sneeze, code, lantern, watch, spinners, bodyMaterials,
-    casing, casingOpacity: casing.opacity, lens, lensScale: lens.scale.clone(), edges, revealedWorks, ink, globe, voyage, interior, gyges, compass, tickers, faceOrigin: face.position.clone(),
+    casing, casingOpacity: casing.opacity, lens, lensScale: lens.scale.clone(), edges, revealedWorks, ink, globe, voyage, spiral, interior, gyges, compass, horizon, club, eagle, newton, heist, tomb, cake, tickers, faceOrigin: face.position.clone(),
+    neckOrigin: neckwear.position.clone(), facewearOrigin: facewear.position.clone(),
     shellParts: shellObjects.map(object => ({ object, scale: object.scale.clone(), position: object.position.clone() })),
     drainColour(amount: number) {
       if (amount === drained) return;

@@ -163,3 +163,34 @@ async fn analytics_count_each_note_once_a_day() {
     let on_day = week.days.iter().find(|d| d.day == today).unwrap();
     assert_eq!((on_day.created, on_day.worked_on), (2, 2));
 }
+
+#[tokio::test]
+async fn achievements_count_notes_links_colours_and_returns() {
+    let db = setup().await;
+    let total = |days: &crate::playground::DayCounts| days.values().sum::<i64>();
+    let folder = create_folder(&db, "Uni", None).await.unwrap();
+    let hub = note(&db, "Ideas", "the big list").await;
+    let a = note(&db, "Monday", "see [[ideas]] and [[Nowhere]] and [[IDEAS]]").await;
+    let b = note(&db, "Tuesday", "back to [[Ideas]], and [[monday]]").await;
+    change(&db, &b, NoteChange { folder_id: Some(folder.id.clone()), tags: Some(vec!["uni".into()]), ..Default::default() }).await.unwrap();
+    for color in ["yellow", "pink", "yellow"] {
+        create(&db, NewNote { title: color.into(), sticky: true, color: color.into(), ..Default::default() }).await.unwrap();
+    }
+    // A note in the trash doesn't count, nor its link.
+    let gone = note(&db, "Gone", "[[Ideas]]").await;
+    trash(&db, &gone).await.unwrap();
+    // An edit two days after a note was started: it was come back to.
+    let later = (chrono::Utc::now() + chrono::Duration::days(2)).to_rfc3339();
+    sea_orm::ConnectionTrait::execute_unprepared(&db, &format!("UPDATE note_edits SET created_at = '{later}' WHERE note_id = '{a}'")).await.unwrap();
+
+    let days: std::collections::HashMap<_, _> = super::analytics::achievement_days(&db).await.unwrap().into_iter().collect();
+    assert_eq!(total(&days["notes.written"]), 6, "three notes and three sticky notes");
+    assert_eq!(total(&days["notes.colours"]), 2, "yellow and pink");
+    assert_eq!((total(&days["notes.tagged"]), total(&days["notes.filed"])), (1, 1));
+    assert_eq!(total(&days["notes.links"]), 3, "Monday to Ideas once, Tuesday to Ideas and Monday; Nowhere isn't a note");
+    assert_eq!(days["notes.hub"].values().copied().max(), Some(2), "Ideas is linked from two notes");
+    assert_eq!(total(&days["notes.revisited"]), 1);
+    assert_eq!(total(&days["notes.words"]), 3 + 6 + 5);
+    assert_eq!(days["notes.writing"].len(), 2, "today, and the day Monday was come back to");
+    let _ = hub;
+}

@@ -257,3 +257,34 @@ async fn goals_keep_your_order_and_go_with_their_check_ins() {
     assert_eq!(amount(1234.5, "km"), "1,234.5 km");
     assert_eq!(amount(-20.0, "EUR"), "-€20");
 }
+
+#[tokio::test]
+async fn achievements_count_goals_milestones_and_finishes() {
+    let db = setup().await;
+    let total = |days: &crate::playground::DayCounts| days.values().sum::<i64>();
+    // Thought through (every field), in health; due 31 December, started 1 January.
+    let run = create(&db, target("Run 500 km", 0.0, 500.0, "km", "total"), day(7, 2)).await.unwrap();
+    // Not thought through, in career; started 1 May, due 1 June.
+    let quick = create(&db, GoalFields { why: String::new(), start_date: day(5, 1), due_date: Some(day(6, 1)), ..steps("Ship it") }, day(7, 2)).await.unwrap();
+    let a = add_milestone(&db, &quick.goal.id, "Beta", Some(day(5, 10))).await.unwrap();
+    let b = add_milestone(&db, &quick.goal.id, "Launch", Some(day(5, 20))).await.unwrap();
+    tick_milestone(&db, &a.id, true, day(5, 9)).await.unwrap();
+    tick_milestone(&db, &b.id, true, day(5, 25)).await.unwrap();
+    set_status(&db, &quick.goal.id, "done", day(5, 30)).await.unwrap();
+    set_status(&db, &run.goal.id, "done", day(7, 2)).await.unwrap();
+
+    let days: std::collections::HashMap<_, _> = super::analytics::achievement_days(&db).await.unwrap().into_iter().collect();
+    assert_eq!(total(&days["goals.thought"]), 1);
+    assert_eq!(total(&days["goals.areas"]), 2);
+    assert_eq!(total(&days["goals.milestones"]), 2);
+    assert_eq!(total(&days["goals.on_time"]), 1, "only Beta beat its date");
+    assert_eq!(total(&days["goals.completed"]), 2);
+    assert_eq!(total(&days["goals.early"]), 2, "both finished before their deadlines");
+    assert_eq!(total(&days["goals.long"]), 1, "only the run took two months");
+    assert_eq!(days["goals.long"].keys().next(), Some(&day(7, 2)));
+
+    // Back to active: no longer completed.
+    set_status(&db, &run.goal.id, "active", day(7, 3)).await.unwrap();
+    let days: std::collections::HashMap<_, _> = super::analytics::achievement_days(&db).await.unwrap().into_iter().collect();
+    assert_eq!((total(&days["goals.completed"]), total(&days["goals.long"])), (1, 0));
+}

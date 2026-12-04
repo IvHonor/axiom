@@ -12,8 +12,8 @@ const choice = name => dialog.getByRole("button", { name, exact: true });
 const preview = page.locator(".lemma-wardrobe-preview .lemma-face");
 const shots = ".qa.local/lemma-everyday";
 const settled = () => page.waitForFunction(() => document.querySelector(".lemma-wardrobe-preview .lemma-face")?.dataset.renderer === "3d");
-const HATS = ["Bucket hat", "Beret", "Flat cap", "Headband", "Sun hat"], NECK = ["Scarf", "Bandana", "Chain necklace", "Lanyard", "Bead necklace"], FACE = ["Round glasses", "Aviators", "Cat-eye glasses", "Tinted glasses"];
-const IDS = ["bucket-hat", "beret", "flat-cap", "headband", "sun-hat", "scarf", "bandana", "chain-necklace", "lanyard", "bead-necklace", "round-glasses", "aviators", "cat-eye", "tinted-glasses"];
+const HATS = ["Bucket hat", "Beret", "Flat cap", "Headband", "Sun hat"], NECK = ["Scarf", "Bandana", "Chain necklace", "Lanyard", "Bead necklace"], FACE = ["Heart sunglasses", "Aviators", "Cat-eye glasses", "Tinted glasses"];
+const IDS = ["bucket-hat", "beret", "flat-cap", "headband", "sun-hat", "scarf", "bandana", "chain-necklace", "lanyard", "bead-necklace", "heart-shades", "aviators", "cat-eye", "tinted-glasses"];
 const unlocked = name => page.waitForFunction(label => { const button = document.querySelector(`button[aria-label="${label}"]`); return button && button.getAttribute("data-locked") !== "true"; }, name);
 await mkdir(shots, { recursive: true });
 try {
@@ -21,21 +21,21 @@ try {
   await page.goto("http://localhost:1427/tests/lemma-preview.html?active=0");
   await settled();
   for (const item of [...HATS, ...NECK, ...FACE]) assert.equal(await choice(item).getAttribute("data-locked"), "true", `${item} starts locked`);
-  await choice("Round glasses").hover();
+  await choice("Heart sunglasses").hover();
   const card = await page.getByRole("tooltip").innerText();
-  for (const part of [/Round Glasses/, /Showing Up/, /7 days in a row/, /Axiom/]) assert.match(card, part);
+  for (const part of [/Heart Sunglasses/, /Showing Up/, /7 days in a row/, /Axiom/]) assert.match(card, part);
   assert.match(await choice("Beret").getAttribute("aria-description"), /Regular.*20 days/);
 
   // One step at a time: five days earns the first Regular item, and no more.
   await page.mouse.move(0, 0);
   for (let i = 0; i < 5; i++) await page.getByRole("button", { name: "Add activity day" }).evaluate(button => button.click());
   await unlocked("Bandana"); await unlocked("Tie");
-  for (const item of ["Round glasses", "Fedora", "Bucket hat"]) assert.equal(await choice(item).getAttribute("data-locked"), "true", `${item} needs a later step`);
+  for (const item of ["Heart sunglasses", "Fedora", "Bucket hat"]) assert.equal(await choice(item).getAttribute("data-locked"), "true", `${item} needs a later step`);
   await choice("Bandana").click();
   assert.equal(await preview.getAttribute("data-neckwear"), "bandana");
   // Two more days in a row reach Showing Up's second step.
   for (let i = 0; i < 2; i++) await page.getByRole("button", { name: "Add activity day" }).evaluate(button => button.click());
-  await unlocked("Round glasses");
+  await unlocked("Heart sunglasses");
   assert.equal(await choice("Fedora").getAttribute("data-locked"), "true");
 
   // Everything on every body (admins have the whole wardrobe).

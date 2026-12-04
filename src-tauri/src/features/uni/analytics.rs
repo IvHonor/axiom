@@ -11,7 +11,7 @@ use serde::Serialize;
 use super::entities::{lecture, module, term};
 use super::service::{due, is_behind, lectures, modules, terms};
 use crate::error::Result;
-use crate::features::period::{percent, Compare, Headline, Period};
+use crate::features::period::{local_day, percent, Compare, Headline, Period};
 use crate::playground::DayCounts;
 
 #[derive(Debug, Serialize)]
@@ -129,4 +129,82 @@ pub async fn playground_days(db: &DatabaseConnection) -> Result<Vec<(&'static st
         *caught_up.entry(day).or_default() += 1;
     }
     Ok(vec![("uni.caught_up", caught_up)])
+}
+
+/// How many lectures a module needs for attending all of them to count as Perfect Attendance.
+pub const PERFECT_MIN_LECTURES: usize = 6;
+
+/// For achievements alone (`crate::playground`): lectures with notes, attended (lectures,
+/// and seminars, labs and tutorials), caught up on after missing them, reviewed, understood,
+/// taken through every stage; weeks that ended with nothing behind (counted on their
+/// Sunday, up to last week); and modules where every lecture was attended.
+pub async fn achievement_days(db: &DatabaseConnection, today: Date) -> Result<Vec<(&'static str, DayCounts)>> {
+    use chrono::{Datelike, Days};
+    let all_terms: HashMap<String, term::Model> = terms().all(db).await?.into_iter().map(|t| (t.id.clone(), t)).collect();
+    let term_of: HashMap<String, String> = modules().all(db).await?.into_iter().map(|m| (m.id, m.term_id)).collect();
+    let all = lectures().all(db).await?;
+    let (mut noted, mut attended, mut hands_on, mut second, mut reviewed, mut solid, mut triple) =
+        (DayCounts::new(), DayCounts::new(), DayCounts::new(), DayCounts::new(), DayCounts::new(), DayCounts::new(), DayCounts::new());
+    let mut dues: Vec<(Date, Option<Date>)> = Vec::new();
+    let mut by_module: HashMap<&str, Vec<&lecture::Model>> = HashMap::new();
+    for l in &all {
+        let t = term_of.get(&l.module_id).and_then(|id| all_terms.get(id));
+        let due = t.and_then(|t| due(l, t));
+        if !l.notes.trim().is_empty() {
+            *noted.entry(due.filter(|d| *d <= today).unwrap_or_else(|| local_day(l.updated_at))).or_default() += 1;
+        }
+        if let Some(day) = l.attended_on {
+            *(if l.kind == "lecture" { &mut attended } else { &mut hands_on }).entry(day).or_default() += 1;
+        }
+        if let (None, Some(day)) = (l.attended_on, l.caught_up_on) {
+            *second.entry(day).or_default() += 1;
+        }
+        if let Some(day) = l.reviewed_on {
+            *reviewed.entry(day).or_default() += 1;
+        }
+        if l.confidence == Some(3) {
+            *solid.entry(l.reviewed_on.or(l.caught_up_on).or(l.attended_on).unwrap_or_else(|| local_day(l.updated_at))).or_default() += 1;
+        }
+        if let (Some(a), Some(c), Some(r)) = (l.attended_on, l.caught_up_on, l.reviewed_on) {
+            *triple.entry(a.max(c).max(r)).or_default() += 1;
+        }
+        if let Some(d) = due {
+            dues.push((d, l.caught_up_on));
+        }
+        if l.kind == "lecture" {
+            by_module.entry(l.module_id.as_str()).or_default().push(l);
+        }
+    }
+    // Weeks (Monday to Sunday) that had something on and ended with nothing behind.
+    let mut on_top = DayCounts::new();
+    if let Some(first) = dues.iter().map(|(d, _)| *d).min() {
+        let mut monday = first - Days::new(u64::from(first.weekday().num_days_from_monday()));
+        while let Some(sunday) = monday.checked_add_days(Days::new(6)).filter(|s| *s < today) {
+            let had = dues.iter().any(|(d, _)| *d >= monday && *d <= sunday);
+            let behind = dues.iter().any(|(d, done)| *d <= sunday && done.is_none_or(|c| c > sunday));
+            if had && !behind {
+                *on_top.entry(sunday).or_default() += 1;
+            }
+            monday = monday + Days::new(7);
+        }
+    }
+    let mut perfect = DayCounts::new();
+    for list in by_module.values() {
+        if list.len() >= PERFECT_MIN_LECTURES && list.iter().all(|l| l.attended_on.is_some()) {
+            if let Some(last) = list.iter().filter_map(|l| l.attended_on).max() {
+                *perfect.entry(last).or_default() += 1;
+            }
+        }
+    }
+    Ok(vec![
+        ("uni.noted", noted),
+        ("uni.attended", attended),
+        ("uni.hands_on", hands_on),
+        ("uni.second_chance", second),
+        ("uni.reviewed", reviewed),
+        ("uni.solid", solid),
+        ("uni.triple", triple),
+        ("uni.on_top", on_top),
+        ("uni.perfect", perfect),
+    ])
 }
